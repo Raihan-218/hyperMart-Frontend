@@ -1,0 +1,152 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, test } from 'vitest';
+import App from '../src/App.jsx';
+import { resizedImage } from '../src/utils/images.js';
+import { mockApi, queriesTo, signIn, USER } from './helpers.jsx';
+
+const PHOTO = 'https://res.cloudinary.com/shop/image/upload/v1/tee.jpg';
+const createProduct = (fields = {}) => ({
+  _id: 'p1', name: 'Red Tee', description: 'A soft tee.', price: 1050, category: 'men', type: 'T-Shirt',
+  images: [{ url: PHOTO }], colors: [{ name: 'Red' }], sizes: ['S'], inventory: [{ color: 'Red', size: 'S', stock: 3 }],
+  averageRating: 0, numReviews: 0, ...fields,
+});
+const listOf = (products, pages = 1) => [200, {
+  products, types: ['Dress', 'T-Shirt'], colors: ['Blue', 'Red'], sizes: ['S', 'M'], pagination: { page: 1, pages, total: products.length },
+}];
+
+const open = (path) => {
+  window.history.pushState(null, '', path);
+  return render(<App />);
+};
+const metaContent = (selector) => document.head.querySelector(selector)?.getAttribute('content');
+const canonical = () => document.head.querySelector('link[rel="canonical"]')?.href;
+const lastQuery = () => queriesTo('get /products').at(-1);
+
+beforeEach(() => {
+  window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  mockApi({ 'get /products': () => listOf([createProduct()]) });
+});
+
+describe('search', () => {
+  test('suggests products while typing and opens the results page', async () => {
+    const user = userEvent.setup();
+    open('/about');
+    await screen.findByText('About HyperMart');
+    await user.type(screen.getByLabelText('Search the shop'), 'tee');
+    const form = screen.getByRole('search');
+    expect((await within(form).findByText('Red Tee')).closest('a').getAttribute('href')).toBe('/product/p1');
+    expect(queriesTo('get /products')).toEqual([{ search: 'tee', limit: 5, options: false }]);
+
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: 'Results for “tee”' });
+    await screen.findByText('1 product');
+    expect(lastQuery()).toMatchObject({ search: 'tee', page: 1 });
+    expect(within(form).queryByText('Red Tee')).toBeNull();
+    expect(screen.queryByLabelText('Search this collection')).toBeNull();
+    expect(metaContent('meta[name="robots"]')).toBe('noindex');
+  });
+
+  test('says when nothing matches', async () => {
+    const user = userEvent.setup();
+    mockApi({ 'get /products': () => listOf([]) });
+    open('/about');
+    await user.type(screen.getByLabelText('Search the shop'), 'zzz');
+    await screen.findByText('No products found for “zzz”.');
+  });
+});
+
+describe('filters', () => {
+  test('are read from the address, saved to it, and can be cleared', async () => {
+    const user = userEvent.setup();
+    open('/men?color=Red&page=2');
+    await screen.findByText('Red Tee');
+    expect(lastQuery()).toEqual({ category: 'men', color: 'Red', page: 2, limit: 12, sort: 'newest' });
+    expect(screen.getByLabelText('All colors').value).toBe('Red');
+
+    await user.selectOptions(screen.getByLabelText('All sizes'), 'M');
+    await user.click(screen.getByLabelText('In stock'));
+    await waitFor(() => expect(lastQuery()).toEqual({ category: 'men', color: 'Red', size: 'M', inStock: 'true', page: 1, limit: 12, sort: 'newest' }));
+    expect(window.location.search).toBe('?color=Red&size=M&inStock=true');
+
+    await user.click(screen.getByText('Clear filters'));
+    await waitFor(() => expect(lastQuery()).toEqual({ category: 'men', page: 1, limit: 12, sort: 'newest' }));
+    expect(window.location.search).toBe('');
+  });
+
+  test('typing sends one request after a pause', async () => {
+    const user = userEvent.setup();
+    open('/women');
+    await screen.findByText('Red Tee');
+    const before = queriesTo('get /products').length;
+    await user.type(screen.getByLabelText('Maximum price'), '1500');
+    await waitFor(() => expect(lastQuery().maxPrice).toBe('1500'));
+    expect(queriesTo('get /products').length).toBe(before + 1);
+  });
+});
+
+test('cards show sold out products and ratings', async () => {
+  mockApi({ 'get /products': () => listOf([
+    createProduct({ inventory: [{ color: 'Red', size: 'S', stock: 0 }], averageRating: 4.5, numReviews: 2 }),
+    createProduct({ _id: 'p2', name: 'Old Tee', inventory: [] }),
+  ]) });
+  open('/kids');
+  expect(within((await screen.findByText('Red Tee')).closest('a')).getByText('Sold out')).toBeTruthy();
+  screen.getByLabelText('Rated 4.5 out of 5 by 2');
+  expect(within(screen.getByText('Old Tee').closest('a')).queryByText('Sold out')).toBeNull();
+});
+
+test('images from Cloudinary are resized, and others are left alone', () => {
+  expect(resizedImage(PHOTO, 300)).toBe('https://res.cloudinary.com/shop/image/upload/f_auto,q_auto,c_limit,w_300/v1/tee.jpg');
+  expect(resizedImage('/assets/a.jpg', 300)).toBe('/assets/a.jpg');
+  expect(resizedImage(undefined, 300)).toBeUndefined();
+});
+
+describe('search engine details', () => {
+  test('a product page describes the product, and leaves nothing behind', async () => {
+    const user = userEvent.setup();
+    mockApi({
+      'get /products/p1': () => [200, { product: createProduct({ averageRating: 4.25, numReviews: 4 }) }],
+      'get /reviews/p1': () => [200, { reviews: [] }],
+    });
+    open('/product/p1?from=mail');
+    await screen.findByRole('heading', { name: 'Red Tee', level: 1 });
+    expect(document.title).toBe('Red Tee | HyperMart');
+    expect(metaContent('meta[name="description"]')).toBe('A soft tee.');
+    expect(canonical()).toBe('http://localhost:3000/product/p1');
+    const data = JSON.parse(document.querySelector('#page-json-ld').textContent);
+    expect(data.offers).toMatchObject({ price: 1050, priceCurrency: 'INR', availability: 'https://schema.org/InStock' });
+    expect(data.aggregateRating).toMatchObject({ ratingValue: 4.3, reviewCount: 4 });
+
+    await user.click(screen.getAllByRole('link', { name: 'Women' })[0]);
+    await waitFor(() => expect(document.title).toBe("Women's clothing | HyperMart"));
+    expect(document.querySelector('#page-json-ld')).toBeNull();
+    expect(canonical()).toBe('http://localhost:3000/women');
+  });
+
+  test('unknown addresses show a not found page that is not indexed', async () => {
+    open('/no-such-page');
+    await screen.findByText('Page not found');
+    expect(metaContent('meta[name="robots"]')).toBe('noindex');
+    expect(canonical()).toBeUndefined();
+  });
+});
+
+describe('admin area', () => {
+  test('is closed to customers', async () => {
+    signIn();
+    open('/admin/users');
+    await screen.findByText('New Season Arrivals');
+    expect(queriesTo('get /admin/users')).toEqual([]);
+  });
+
+  test('opens for admins with its own menu', async () => {
+    mockApi({
+      'get /users/me': () => [200, { user: { ...USER, role: 'admin' } }],
+      'get /admin/users': () => [200, { users: [], pagination: { page: 1, pages: 0, total: 0 } }],
+    });
+    open('/admin/users');
+    await screen.findByText('Nobody matches.');
+    within(screen.getByLabelText('Admin pages')).getByText('Orders');
+  });
+});

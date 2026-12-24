@@ -1,0 +1,12 @@
+.search { position: relative; display: flex; align-items: center; width: 210px; flex-shrink: 0; }
+.search input { width: 100%; min-height: 38px; padding: .4rem 2.4rem .4rem .9rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--input-bg); color: var(--text-color); font-size: .9rem; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search > button { position: absolute; right: .25rem; display: flex; padding: .5rem; border: 0; border-radius: 50%; background: none; color: var(--text-color); cursor: pointer; }
+.suggestions { position: absolute; top: calc(100% + .5rem); right: 0; z-index: 10; width: max(100%, 320px); max-width: 92vw; padding: .4rem; border: 1px solid var(--border-color); border-radius: .75rem; background: var(--card-bg); box-shadow: 0 12px 30px rgba(0, 0, 0, .16); }
+.suggestions a { display: flex; align-items: center; gap: .75rem; padding: .45rem .55rem; border-radius: .5rem; color: var(--text-color); text-decoration: none; font-size: .9rem; }
+.suggestions a:hover, .suggestions a:focus-visible { background: var(--section-bg-color); }
+.suggestions img { width: 36px; height: 45px; border-radius: .3rem; object-fit: cover; background: var(--border-color); }
+.suggestions p { margin: 0; padding: .7rem .55rem; font-size: .9rem; }
+.price { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.suggestions .all { justify-content: center; font-weight: 600; }
+@media (max-width: 900px) { .search { order: 2; width: 100%; } .suggestions { left: 0; right: auto; max-width: 100%; } }

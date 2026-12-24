@@ -324,7 +324,7 @@ cd hyperMart-Frontend
 npm install
 
 # Create .env file with backend URL
-echo "VITE_BACKEND_URL=http://localhost:5000" > .env
+echo "VITE_BACKEND_URL=http://localhost:5643/api/v1" > .env
 
 # Start development server
 npm run dev
@@ -342,7 +342,7 @@ npm run lint
 ### Environment Variables
 Create a `.env` file in the root directory:
 ```
-VITE_BACKEND_URL=http://localhost:5000
+VITE_BACKEND_URL=http://localhost:5643/api/v1
 ```
 
 ---

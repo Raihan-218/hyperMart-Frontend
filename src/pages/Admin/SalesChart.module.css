@@ -1,0 +1,23 @@
+.chart { --series: #257de0; --grid: #e7e7e7; --baseline: #c2c2c2; --muted: #666; margin: 0; }
+:global(.dark) .chart { --series: #338ced; --grid: #262626; --baseline: #474747; --muted: #9c9c9c; }
+.chart figcaption { margin-bottom: 1.25rem; font-size: 1.1rem; font-weight: 600; }
+.frame { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .75rem; }
+.axis { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; margin-block: -.55rem; color: var(--muted); font-size: .75rem; line-height: 1.1rem; font-variant-numeric: tabular-nums; }
+.plot {
+  position: relative; display: flex; height: 220px; border-bottom: 1px solid var(--baseline); touch-action: pan-y;
+  background: linear-gradient(var(--grid), var(--grid)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--grid), var(--grid)) 0 50% / 100% 1px no-repeat;
+}
+.plot:focus-visible { outline: 2px solid var(--series); outline-offset: 4px; }
+.slot { display: flex; flex: 1; align-items: flex-end; justify-content: center; min-width: 0; padding-inline: calc(var(--gap) / 2); }
+.bar { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--series); }
+.activeBar { filter: brightness(1.2); }
+.tooltip { position: absolute; bottom: calc(100% + .35rem); display: flex; flex-direction: column; padding: .4rem .7rem; border: 1px solid var(--border-color); border-radius: .5rem; background: var(--card-bg); box-shadow: 0 6px 18px rgba(0, 0, 0, .14); font-size: .8rem; white-space: nowrap; pointer-events: none; }
+.tooltip strong { font-size: .95rem; }
+.tooltip span { color: var(--muted); }
+.dates { grid-column: 2; display: flex; justify-content: space-between; padding-top: .45rem; color: var(--muted); font-size: .75rem; }
+.table { margin-top: 1rem; font-size: .85rem; }
+.table summary { cursor: pointer; color: var(--muted); }
+.table > div { max-height: 260px; margin-top: .6rem; overflow-y: auto; }
+.table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: .4rem .5rem; border-bottom: 1px solid var(--grid); text-align: right; }
+.table th:first-child, .table td:first-child { text-align: left; }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './AddProductPage.module.css';
+import { resizedImage } from '../../utils/images.js';
 
 const toFormValues = (product) => ({
   name: product?.name || '',
@@ -226,7 +227,7 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
             <div className={styles.imageGrid}>
               {existingImages.map((image, index) => (
                 <label className={styles.imageCard} key={`${image.public_id || image.url}-${index}`}>
-                  <img src={image.url} alt={`${formData.name || 'Product'} image ${index + 1}`} />
+                  <img src={resizedImage(image.url, 300)} alt={`${formData.name || 'Product'} image ${index + 1}`} />
                   <span><input type="checkbox" checked={image.keep !== false} onChange={(event) => {
                     setExistingImages((current) => current.map((item, imageIndex) => imageIndex === index
                       ? { ...item, keep: event.target.checked }

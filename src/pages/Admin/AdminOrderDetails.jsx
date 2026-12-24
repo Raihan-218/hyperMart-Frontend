@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { cancelAdminOrder } from '../../services/adminService.js';
+import { resizedImage } from '../../utils/images.js';
 import { getAdminOrder, getDeliveryPeople, retryAdminRefund, updateAdminOrder } from '../../services/orderService.js';
 import { getOrderTotalRows, getPaymentMethodLabel, getPaymentStatusLabel } from '../../utils/orders.js';
 import styles from './AdminOrderDetails.module.css';
@@ -35,6 +37,7 @@ const AdminOrderDetails = () => {
   const [message, setMessage] = useState('');
   const [statusDraft, setStatusDraft] = useState('');
   const [deliveryPersonDraft, setDeliveryPersonDraft] = useState('');
+  const [cancelReason, setCancelReason] = useState(null); // null while the cancel form is closed
 
   useEffect(() => {
     let active = true;
@@ -110,6 +113,25 @@ const AdminOrderDetails = () => {
     }
   };
 
+  const handleCancel = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      const { data } = await cancelAdminOrder(order._id, cancelReason);
+      setOrder((current) => ({ ...current, ...data.order }));
+      setStatusDraft(data.order.status);
+      setCancelReason(null);
+      setMessage(data.message);
+    } catch (cancelError) {
+      setError(errorMessage(cancelError, 'Unable to cancel this order.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading) {
     return <main className={`container ${styles.page}`}><p className={styles.state} role="status">Loading order details…</p></main>;
   }
@@ -117,7 +139,7 @@ const AdminOrderDetails = () => {
   if (error && !order) {
     return (
       <main className={`container ${styles.page}`}>
-        <Link className={styles.backLink} to="/admin/dashboard">← Back to orders</Link>
+        <Link className={styles.backLink} to="/admin/orders">← Back to orders</Link>
         <section className={styles.stateError} role="alert">{error}</section>
       </main>
     );
@@ -131,6 +153,7 @@ const AdminOrderDetails = () => {
   const orderStatus = order.status || 'Pending';
   const statusChanged = statusDraft !== orderStatus;
   const canChangeStatus = !['Delivered', 'Cancelled'].includes(orderStatus);
+  const canCancel = ['Pending', 'Confirmed', 'Processing'].includes(orderStatus);
   const currentStatusOptions = canChangeStatus
     ? [orderStatus, ...(NEXT_ORDER_STATUS[orderStatus] ? [NEXT_ORDER_STATUS[orderStatus]] : [])]
     : [orderStatus];
@@ -143,10 +166,9 @@ const AdminOrderDetails = () => {
 
   return (
     <main className={`container ${styles.page}`}>
-      <Link className={styles.backLink} to="/admin/dashboard">← Back to orders</Link>
+      <Link className={styles.backLink} to="/admin/orders">← Back to orders</Link>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Admin / Orders</p>
           <h1>Order details</h1>
           <p className={styles.orderId}>Order #{order._id}</p>
         </div>
@@ -173,7 +195,7 @@ const AdminOrderDetails = () => {
                   return (
                     <article className={styles.item} key={`${item.product?._id || item.product || item.name}-${index}`}>
                       {image
-                        ? <img className={styles.productImage} src={image} alt={product?.name || item.name || 'Product'} />
+                        ? <img className={styles.productImage} src={resizedImage(image, 200)} alt={product?.name || item.name || 'Product'} />
                         : <div className={styles.imagePlaceholder} aria-label="Product image unavailable">Image unavailable</div>}
                       <div className={styles.itemInfo}>
                         <h3>{product?.name || item.name || 'Product no longer available'}</h3>
@@ -288,6 +310,28 @@ const AdminOrderDetails = () => {
               </button>
             </form>
           </section>
+
+          {orderStatus === 'Cancelled' && order.cancellationReason && (
+            <section className={styles.panel}><h2>Why it was cancelled</h2><p>{order.cancellationReason}</p></section>
+          )}
+          {canCancel && (
+            <section className={styles.panel}>
+              <h2>Cancel order</h2>
+              {cancelReason === null ? (
+                <button className={styles.dangerButton} type="button" onClick={() => setCancelReason('')} disabled={saving}>Cancel this order</button>
+              ) : (
+                <form className={styles.updateForm} onSubmit={handleCancel}>
+                  <label>
+                    Reason, which the customer will see
+                    <textarea value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} rows={3} maxLength={500} required autoFocus />
+                  </label>
+                  <p className={styles.muted}>The items go back into stock{order.paymentStatus === 'paid' ? ' and the full payment is refunded' : ''}. The customer gets an email. This cannot be undone.</p>
+                  <button className={styles.dangerButton} type="submit" disabled={saving || !cancelReason.trim()}>{saving ? 'Cancelling…' : 'Confirm cancellation'}</button>
+                  <button className={styles.plainButton} type="button" onClick={() => setCancelReason(null)} disabled={saving}>Keep order</button>
+                </form>
+              )}
+            </section>
+          )}
         </aside>
       </div>
     </main>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import './App.css';
 import ProtectedRoute from './components/protectedRoute.jsx';
@@ -10,30 +10,40 @@ import { CartProvider } from './context/CartProvider.jsx';
 import Navbar from './components/Navbar/Navbar.jsx';
 import Footer from './components/Footer/Footer.jsx';
 
-// PAGE COMPONENTS
+// Pages load when they are first opened, except the home page.
 import HomePage from './pages/HomePage/homePage.jsx';
-import MensPage from './pages/MensPage/mensPage.jsx';
-import WomensPage from './pages/WomensPage/WomensPage.jsx';
-import KidsPage from './pages/KidsPage/KidsPage.jsx';
-import LoginPage from './pages/LoginPage/loginPage.jsx';
-import ForgotPasswordPage from './pages/PasswordReset/ForgotPasswordPage.jsx';
-import ResetPasswordPage from './pages/PasswordReset/ResetPasswordPage.jsx';
-import SignUpPage from './pages/SignUp/SignUpPage.jsx';
-import CartPage from './pages/CartPage/CartPage.jsx';
-import ProductDetailPage from './pages/productDetails/productDetails.jsx';
-import ProfilePage from './pages/Profile/ProfilePage.jsx';
-import OrderPage from './pages/OrderPage/OrderPage.jsx';
-import VerifyEmailPage from './pages/VerifyEmail/VerifyEmailPage.jsx';
-import SupportPage from './pages/SupportPage/SupportPage.jsx';
-
-// Import Admin components
 import AdminRoute from './components/AdminRoute.jsx';
-import AdminDashboard from './pages/Admin/AdminDashboard.jsx';
-import AddProductPage from './pages/Admin/AddProductPage.jsx';
-import AdminProductEditPage from './pages/Admin/AdminProductEditPage.jsx';
-import InventoryPage from './pages/Admin/InventoryPage.jsx';
-import AdminOrderDetails from './pages/Admin/AdminOrderDetails.jsx';
+import PageTitle from './components/PageTitle.jsx';
+import ScrollToTop from './components/ScrollToTop.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+
+const MensPage = lazy(() => import('./pages/MensPage/mensPage.jsx'));
+const WomensPage = lazy(() => import('./pages/WomensPage/WomensPage.jsx'));
+const KidsPage = lazy(() => import('./pages/KidsPage/KidsPage.jsx'));
+const NewArrivalsPage = lazy(() => import('./pages/NewArrivals/NewArrivalsPage.jsx'));
+const SearchPage = lazy(() => import('./pages/Search/SearchPage.jsx'));
+const ProductDetailPage = lazy(() => import('./pages/productDetails/productDetails.jsx'));
+const LoginPage = lazy(() => import('./pages/LoginPage/loginPage.jsx'));
+const SignUpPage = lazy(() => import('./pages/SignUp/SignUpPage.jsx'));
+const ForgotPasswordPage = lazy(() => import('./pages/PasswordReset/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('./pages/PasswordReset/ResetPasswordPage.jsx'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmail/VerifyEmailPage.jsx'));
+const SupportPage = lazy(() => import('./pages/SupportPage/SupportPage.jsx'));
+const CartPage = lazy(() => import('./pages/CartPage/CartPage.jsx'));
+const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage.jsx'));
+const OrderPage = lazy(() => import('./pages/OrderPage/OrderPage.jsx'));
+const NotFoundPage = lazy(() => import('./pages/NotFound/NotFoundPage.jsx'));
+
+const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard.jsx'));
+const AdminOrdersPage = lazy(() => import('./pages/Admin/AdminOrdersPage.jsx'));
+const AdminOrderDetails = lazy(() => import('./pages/Admin/AdminOrderDetails.jsx'));
+const AdminUsersPage = lazy(() => import('./pages/Admin/AdminUsersPage.jsx'));
+const InventoryPage = lazy(() => import('./pages/Admin/InventoryPage.jsx'));
+const AddProductPage = lazy(() => import('./pages/Admin/AddProductPage.jsx'));
+const AdminProductEditPage = lazy(() => import('./pages/Admin/AdminProductEditPage.jsx'));
+
+const titled = (title, page) => <PageTitle title={title}>{page}</PageTitle>;
+const signedIn = (title, page) => <ProtectedRoute>{titled(title, page)}</ProtectedRoute>;
 
 function App() {
   // --- THEME LOGIC ---
@@ -58,69 +68,55 @@ function App() {
       <CartProvider>
         <div className="min-h-screen flex flex-col">
           <Router>
+            <ScrollToTop />
             <Navbar theme={theme} handleThemeSwitch={handleThemeSwitch} />
 
             <main className="flex-grow">
-              <Routes>
-                {/* --- Public Routes --- */}
-                <Route path="/" element={<HomePage />} />
-                <Route path="/men" element={<MensPage />} />
-                <Route path="/women" element={<WomensPage />} />
-                <Route path="/kids" element={<KidsPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/signup" element={<SignUpPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route path="/verify-email" element={<VerifyEmailPage />} />
-                <Route path="/about" element={<SupportPage pageKey="about" />} />
-                <Route path="/help" element={<SupportPage pageKey="help" />} />
-                <Route path="/contact" element={<SupportPage pageKey="contact" />} />
-                <Route path="/faq" element={<SupportPage pageKey="faq" />} />
-                <Route path="/track-order" element={<SupportPage pageKey="track-order" />} />
-                <Route path="/returns" element={<SupportPage pageKey="returns" />} />
-                <Route path="/new-arrivals" element={<SupportPage pageKey="new-arrivals" />} />
-                <Route path="/privacy" element={<SupportPage pageKey="privacy" />} />
-                <Route path="/terms" element={<SupportPage pageKey="terms" />} />
-                <Route path="/shipping" element={<SupportPage pageKey="shipping" />} />
-                <Route path="/refunds" element={<SupportPage pageKey="refunds" />} />
-                <Route
-                  path="/cart"
-                  element={
-                    <ProtectedRoute>
-                      <CartPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <ProtectedRoute>
-                      <ProfilePage />
-                    </ProtectedRoute>
-                  }
-                />
+              <Suspense fallback={<p className="container min-h-screen py-10" role="status">Loading…</p>}>
+                <Routes>
+                  {/* --- Public Routes --- */}
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/men" element={<MensPage />} />
+                  <Route path="/women" element={<WomensPage />} />
+                  <Route path="/kids" element={<KidsPage />} />
+                  <Route path="/new-arrivals" element={<NewArrivalsPage />} />
+                  <Route path="/search" element={<SearchPage />} />
+                  <Route path="/product/:id" element={<ProductDetailPage />} />
+                  <Route path="/login" element={titled('Log in', <LoginPage />)} />
+                  <Route path="/signup" element={titled('Create an account', <SignUpPage />)} />
+                  <Route path="/forgot-password" element={titled('Forgot password', <ForgotPasswordPage />)} />
+                  <Route path="/reset-password" element={titled('Reset password', <ResetPasswordPage />)} />
+                  <Route path="/verify-email" element={titled('Verify your email', <VerifyEmailPage />)} />
+                  <Route path="/about" element={<SupportPage pageKey="about" />} />
+                  <Route path="/help" element={<SupportPage pageKey="help" />} />
+                  <Route path="/contact" element={<SupportPage pageKey="contact" />} />
+                  <Route path="/faq" element={<SupportPage pageKey="faq" />} />
+                  <Route path="/track-order" element={<SupportPage pageKey="track-order" />} />
+                  <Route path="/returns" element={<SupportPage pageKey="returns" />} />
+                  <Route path="/privacy" element={<SupportPage pageKey="privacy" />} />
+                  <Route path="/terms" element={<SupportPage pageKey="terms" />} />
+                  <Route path="/shipping" element={<SupportPage pageKey="shipping" />} />
+                  <Route path="/refunds" element={<SupportPage pageKey="refunds" />} />
 
-                <Route
-                  path="/orders/:orderId"
-                  element={
-                    <ProtectedRoute>
-                      <OrderPage />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* --- Customer Routes --- */}
+                  <Route path="/cart" element={signedIn('Your cart', <CartPage />)} />
+                  <Route path="/profile" element={signedIn('Your account', <ProfilePage />)} />
+                  <Route path="/orders/:orderId" element={signedIn('Your order', <OrderPage />)} />
 
-                <Route path="/product/:id" element={<ProductDetailPage />} />
+                  {/* --- Admin Protected Routes --- */}
+                  <Route element={titled('Admin', <AdminRoute />)}>
+                    <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                    <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                    <Route path="/admin/orders/:orderId" element={<AdminOrderDetails />} />
+                    <Route path="/admin/users" element={<AdminUsersPage />} />
+                    <Route path="/admin/inventory" element={<InventoryPage />} />
+                    <Route path="/admin/add-product" element={<AddProductPage />} />
+                    <Route path="/admin/products/:productId/edit" element={<AdminProductEditPage />} />
+                  </Route>
 
-                {/* --- Admin Protected Routes --- */}
-                <Route element={<AdminRoute />}>
-                  <Route path="/admin/dashboard" element={<AdminDashboard />} />
-                  <Route path="/admin/add-product" element={<AddProductPage />} />
-                  <Route path="/admin/products/:productId/edit" element={<AdminProductEditPage />} />
-                  <Route path="/admin/inventory" element={<InventoryPage />} />
-                  <Route path="/admin/orders/:orderId" element={<AdminOrderDetails />} />
-                </Route>
-
-              </Routes>
+                  <Route path="*" element={titled('Page not found', <NotFoundPage />)} />
+                </Routes>
+              </Suspense>
             </main>
 
             <Footer />

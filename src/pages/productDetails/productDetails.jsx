@@ -8,6 +8,8 @@ import { useCart } from '../../context/useCart.js';
 import { getProductById, getProductsByCategory } from '../../services/productService.js';
 import { addReview, deleteReview, getReviews } from '../../services/reviewService.js';
 import { getWishlist, toggleWishlist } from '../../services/wishlistService.js';
+import { resizedImage } from '../../utils/images.js';
+import { usePageMeta } from '../../utils/usePageMeta.js';
 
 const normalizeColors = (colors = []) => {
   const source = Array.isArray(colors) ? colors : [];
@@ -38,6 +40,37 @@ const getImageUrl = (image) => (typeof image === 'string' ? image : image?.url |
 const getProductId = (product) => product?._id || product?.id;
 const getApiMessage = (error) => error?.response?.data?.message || (typeof error === 'string' ? error : error?.message);
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+
+// What search engines show under the link: price, availability and rating.
+const getProductMeta = (product) => {
+  if (!product) return {};
+  const images = (product.images || []).map(getImageUrl).filter(Boolean).map((image) => resizedImage(image, 1200));
+  const inStock = !product.inventory?.length || product.inventory.some(({ stock }) => stock > 0);
+  return {
+    title: product.name,
+    description: product.description,
+    image: images[0],
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description,
+      sku: product._id,
+      category: product.type,
+      image: images,
+      offers: {
+        '@type': 'Offer',
+        url: `${window.location.origin}/product/${product._id}`,
+        price: product.price,
+        priceCurrency: 'INR',
+        availability: `https://schema.org/${inStock ? 'InStock' : 'OutOfStock'}`,
+      },
+      ...(product.numReviews > 0 && {
+        aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(product.averageRating.toFixed(1)), reviewCount: product.numReviews },
+      }),
+    },
+  };
+};
 
 const StarRating = ({ rating = 0, onRating, label = 'Product rating' }) => (
   <div className={styles.starRating} role={onRating ? undefined : 'img'} aria-label={onRating ? undefined : `${label}: ${rating} out of 5`}>
@@ -95,6 +128,8 @@ const ProductDetailPage = () => {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [deletingReviewId, setDeletingReviewId] = useState(null);
   const [reviewForm, setReviewForm] = useState({ rating: 0, comment: '' });
+
+  usePageMeta(product || loading ? getProductMeta(product) : { title: 'Product not found', noindex: true });
 
   useEffect(() => {
     let active = true;
@@ -156,7 +191,7 @@ const ProductDetailPage = () => {
         }
 
         if (data.category) {
-          getProductsByCategory(data.category)
+          getProductsByCategory(data.category, { limit: 12, options: false })
             .then((relatedResponse) => {
               if (!active) return;
               const items = relatedResponse.data?.products || relatedResponse.data || [];
@@ -390,7 +425,8 @@ const ProductDetailPage = () => {
                 {imageLoading && <div className={`${styles.imagePlaceholder} ${styles.imageLoading}`} aria-hidden="true" />}
                 <img
                   key={currentImage}
-                  src={currentImage}
+                  src={resizedImage(currentImage, 1000)}
+                  fetchPriority="high"
                   alt={product.name || 'Product image'}
                   className={`${styles.mainImage} ${imageLoading ? styles.mainImageLoading : ''}`}
                   onLoad={() => setImageLoading(false)}
@@ -422,7 +458,7 @@ const ProductDetailPage = () => {
                   aria-label={`Show product image ${index + 1}`}
                   aria-pressed={selectedImage === index}
                 >
-                  <img src={image} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />
+                  <img src={resizedImage(image, 160)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />
                 </button>
               ))}
             </div>

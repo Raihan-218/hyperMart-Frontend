@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getProducts } from '../../services/productService.js';
-import { updateStock } from '../../services/productService.js';
+import TextFilter from '../../components/TextFilter.jsx';
+import { deleteProduct, getProducts, updateStock } from '../../services/productService.js';
 import styles from './InventoryPage.module.css';
 
 export default function InventoryPage() {
@@ -18,7 +18,7 @@ export default function InventoryPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    getProducts({ page, limit: 12, search: search.trim() || undefined })
+    getProducts({ page, limit: 12, search: search.trim() || undefined, options: false })
       .then(({ data }) => { if (active) { setProducts(data.products || []); setPages(data.pagination?.pages || 1); setDrafts({}); } })
       .catch((err) => { if (active) setError(err?.response?.data?.message || err?.message || 'Unable to load inventory.'); })
       .finally(() => { if (active) setLoading(false); });
@@ -61,15 +61,26 @@ export default function InventoryPage() {
     finally { setSaving(''); }
   };
 
+  const remove = async (product) => {
+    if (!window.confirm(`Delete ${product.name}? It will disappear from the shop, carts and wishlists. This cannot be undone.`)) return;
+    setError(''); setMessage(''); setSaving(product._id);
+    try {
+      await deleteProduct(product._id);
+      setProducts((all) => all.filter((item) => item._id !== product._id));
+      setMessage(`${product.name} deleted.`);
+    } catch (err) { setError(err?.message || 'Unable to delete this product.'); }
+    finally { setSaving(''); }
+  };
+
   return <main className={`container ${styles.page}`}>
-    <header className={styles.header}><div><p className={styles.eyebrow}>Admin / Catalog</p><h1>Inventory</h1><p>Review variant stock and update available units.</p></div><Link to="/admin/add-product">Add product</Link></header>
-    <label className={styles.search}>Search products<input value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Name" /></label>
+    <header className={styles.header}><div><h1>Products</h1><p>Edit products and update how many are in stock.</p></div><Link to="/admin/add-product">Add product</Link></header>
+    <label className={styles.search}>Search products<TextFilter value={search} onCommit={(value) => { setPage(1); setSearch(value); }} placeholder="Name, type or color" /></label>
     {message && <p role="status" className={styles.success}>{message}</p>}{error && <p role="alert" className={styles.error}>{error}</p>}
     {loading ? <p>Loading inventory…</p> : products.length ? <div className={styles.list}>{products.map((product) => {
       const variants = drafts[product._id] || product.inventory || [];
       const stockTotal = variants.reduce((total, variant) => total + Number(variant.stock || 0), 0);
       return <article className={styles.product} key={product._id}>
-        <div className={styles.productHead}><div><h2>{product.name}</h2><p>{product.category} · {product.type}</p></div><div className={styles.productActions}><strong>{stockTotal} units</strong><Link to={`/admin/products/${product._id}/edit`}>Edit product</Link></div></div>
+        <div className={styles.productHead}><div><h2>{product.name}</h2><p>{product.category} · {product.type}</p></div><div className={styles.productActions}><strong>{stockTotal} units</strong><Link to={`/admin/products/${product._id}/edit`}>Edit product</Link><button type="button" className={styles.delete} disabled={saving === product._id} onClick={() => remove(product)} aria-label={`Delete ${product.name}`}>Delete</button></div></div>
         {variants.length ? <div className={styles.variants}>{variants.map((variant, index) => <label key={`${variant.color}-${variant.size}-${index}`}><span>{variant.color} / {variant.size}</span><input type="number" min="0" value={variant.stock} onChange={(event) => changeStock(product, index, event.target.value)} aria-label={`${product.name}, ${variant.color} ${variant.size} stock`} /></label>)}</div> : <p className={styles.empty}>No size and color inventory has been defined for this product.</p>}
         {variants.length > 0 && <button type="button" disabled={saving === product._id || !drafts[product._id]} onClick={() => save(product)}>{saving === product._id ? 'Saving…' : 'Save stock'}</button>}
       </article>;

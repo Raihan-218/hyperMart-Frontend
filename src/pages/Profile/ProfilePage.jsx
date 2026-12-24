@@ -7,6 +7,7 @@ import { getWishlist, removeWishlistItem } from '../../services/wishlistService.
 import { formatPrice, getOrderTotalRows, getPaymentStatusLabel } from '../../utils/orders.js';
 import ChangePasswordForm from './ChangePasswordForm.jsx';
 import styles from './ProfilePage.module.css';
+import { resizedImage } from '../../utils/images.js';
 
 const defaultFormState = (user) => {
   const address = user?.address || {};
@@ -353,7 +354,7 @@ const ProfilePage = () => {
                       <article className={styles.wishlistCard} key={productId}>
                         <Link to={`/product/${productId}`} className={styles.wishlistProductLink}>
                           {image ? (
-                            <img src={image} alt={product.name} className={styles.wishlistImage} />
+                            <img src={resizedImage(image, 500)} loading="lazy" alt={product.name} className={styles.wishlistImage} />
                           ) : (
                             <div className={styles.wishlistImagePlaceholder}>No image</div>
                           )}

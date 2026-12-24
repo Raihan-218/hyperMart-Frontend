@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { usePageMeta } from '../../utils/usePageMeta.js';
 
 const SUPPORT_ITEMS = {
   about: {
@@ -62,16 +63,6 @@ const SUPPORT_ITEMS = {
       'Reach out to support if your return eligibility or delivery status needs review.'
     ],
   },
-  'new-arrivals': {
-    title: 'New Arrivals',
-    eyebrow: 'Fresh picks',
-    description: 'Explore the newest styles added to our collection for the season.',
-    bullets: [
-      'Browse curated drops across men, women, and kids.',
-      'Check product detail pages for availability, size, and color choices.',
-      'Shop quickly and save favorites to your wishlist for future visits.'
-    ],
-  },
   privacy: {
     title: 'Privacy Policy',
     eyebrow: 'Your data',
@@ -116,6 +107,7 @@ const SUPPORT_ITEMS = {
 
 const SupportPage = ({ pageKey = 'about' }) => {
   const support = SUPPORT_ITEMS[pageKey] || SUPPORT_ITEMS.about;
+  usePageMeta({ title: support.title, description: support.description });
 
   return (
     <main className="container mx-auto px-4 py-12 text-slate-800 dark:text-slate-100">

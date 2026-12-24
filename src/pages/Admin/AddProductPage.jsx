@@ -8,7 +8,7 @@ const AddProductPage = () => {
 
   const handleAddProduct = async (formData) => {
     await addProduct(formData);
-    navigate('/admin/dashboard');
+    navigate('/admin/inventory');
     return { message: 'Product added successfully.' };
   };
 

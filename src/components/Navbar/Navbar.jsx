@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Sun, Moon, ShoppingCart, User } from 'lucide-react';
 import styles from './Navbar.module.css';
+import SearchBox from '../SearchBox/SearchBox.jsx';
 import { useCart } from '../../context/useCart';
 import { useAuth } from '../../context/AuthContext';
 
@@ -65,14 +66,10 @@ const Navbar = ({ theme, handleThemeSwitch }) => {
 
   const handleLogout = async () => {
     try {
-      await fetch(`${import.meta.env.VITE_BACKEND_URL}/users/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      });
+      await logout();
     } catch (err) {
       console.error('Logout failed', err);
     } finally {
-      logout();
       navigate('/login');
     }
   };
@@ -102,6 +99,8 @@ const Navbar = ({ theme, handleThemeSwitch }) => {
             </NavLink>
           )}
         </div>
+
+        <SearchBox />
 
         {/* Action Icons - Right Aligned */}
         <div className={styles.navActions}>

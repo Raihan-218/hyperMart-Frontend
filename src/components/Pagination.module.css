@@ -1,0 +1,4 @@
+.pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; padding-top: 2rem; }
+.pagination button { border: 1px solid #d1d5db; border-radius: .5rem; padding: .6rem 1rem; background: transparent; color: inherit; cursor: pointer; }
+.pagination button:disabled { opacity: .45; cursor: not-allowed; }
+:global(.dark) .pagination button { border-color: #303030; }

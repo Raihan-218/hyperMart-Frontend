@@ -1,0 +1,4 @@
+.nav { display: flex; gap: .4rem; max-width: 1200px; padding-top: 1.25rem; overflow-x: auto; }
+.nav a { padding: .5rem 1rem; border-radius: 999px; color: var(--text-color); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.nav a:hover { background: var(--border-color); }
+.nav .active, .nav .active:hover { background: var(--button-bg); color: var(--button-text); }

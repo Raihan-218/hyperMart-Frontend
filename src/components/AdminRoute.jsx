@@ -1,4 +1,5 @@
 import React from 'react';
+import AdminNav from './AdminNav.jsx';
 import { useAuth } from '../context/AuthContext';
 import { Navigate, Outlet } from 'react-router-dom';
 
@@ -8,7 +9,7 @@ const AdminRoute = () => {
   if (loading) return <div className="container">Checking access…</div>;
 
   if (isAuthenticated && user?.role === 'admin') {
-    return <Outlet />; 
+    return <><AdminNav /><Outlet /></>;
   }
   if (isAuthenticated && user?.role !== 'admin') {
     return <Navigate to="/" replace />;

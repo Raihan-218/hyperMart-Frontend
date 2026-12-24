@@ -4,6 +4,7 @@ import { useCart } from '../../context/useCart';
 import { useAuth } from '../../context/AuthContext';
 import { formatPrice } from '../../utils/orders';
 import styles from './CartPage.module.css';
+import { resizedImage } from '../../utils/images.js';
 
 const defaultAddress = (user) => ({
   street: user?.address?.street || '',
@@ -107,7 +108,7 @@ const CartPage = () => {
             {cartError && <p className={styles.errorMessage} role="alert">{cartError}</p>}
             {cartItems.map((item) => (
               <div key={item.cartItemId} className={styles.cartItem}>
-                <img src={item.image} alt={item.name} className={styles.itemImage} />
+                <img src={resizedImage(item.image, 300)} alt={item.name} className={styles.itemImage} />
                 <div className={styles.itemDetails}>
                   <h3 className={styles.itemName}>{item.name}</h3>
                   <p className={styles.itemPrice}>₹{Number(item.price || 0).toFixed(2)}</p>

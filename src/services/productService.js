@@ -25,3 +25,5 @@ export const updateProduct = (id, payload) => api.put(
   payload,
   payload instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined
 );
+
+export const deleteProduct = (id) => api.delete(`/products/delete/${id}`);

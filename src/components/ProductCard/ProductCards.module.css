@@ -84,3 +84,28 @@
   color: var(--primary-color);
   margin: 0;
 }
+
+.soldOut {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  color: var(--text-color);
+  font-size: 0.85rem;
+}
+
+.rating svg { color: #d28e05; }
+
+.placeholder { background-color: var(--border-color); opacity: 0.5; min-height: 380px; }
