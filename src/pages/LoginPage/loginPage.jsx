@@ -117,24 +117,13 @@ const LoginPage = () => {
           {canResendVerification && (
             <button
               type="button"
-              className={styles.socialButton}
+              className={styles.secondaryButton}
               onClick={handleResendVerification}
               disabled={isResending || !email.trim()}
             >
               {isResending ? 'Sending...' : 'Resend verification email'}
             </button>
           )}
-
-          {/* Optional: Social Login Separator */}
-          <div className={styles.separator}>
-            <span>OR</span>
-          </div>
-
-          {/* Optional: Social Login Buttons */}
-          <div className={styles.socialLogin}>
-            <button className={styles.socialButton}>Continue with Google</button>
-            <button className={styles.socialButton}>Continue with Facebook</button>
-          </div>
 
           <p className={styles.redirectText}>
             Don't have an account? <Link to="/signup" className={styles.redirectLink}>Sign up</Link>

@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import styles from './AddProductPage.module.css';
 import { resizedImage } from '../../utils/images.js';
 
+// Vercel, which hosts the backend, refuses requests over about 4.5 MB in total.
+const MAX_UPLOAD_MB = 4;
+
 const toFormValues = (product) => ({
   name: product?.name || '',
   description: product?.description || '',
@@ -50,6 +53,7 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [imageError, setImageError] = useState('');
   const { colors, sizes, stock } = variants;
   const inventory = colors.filter(isNamed).flatMap((color) => sizes.filter(isNamed).map((size) => {
     const key = stockKey(color, size);
@@ -66,6 +70,13 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
 
   const selectImages = (event) => {
     const selected = Array.from(event.target.files || []);
+    event.target.value = '';
+    const totalSize = [...images.map(({ file }) => file), ...selected].reduce((sum, file) => sum + file.size, 0);
+    if (totalSize > MAX_UPLOAD_MB * 1024 * 1024) {
+      setImageError(`New images can be ${MAX_UPLOAD_MB} MB in total each time you save. Choose smaller files, or save and then add the rest.`);
+      return;
+    }
+    setImageError('');
     const selectedImages = selected.map((file) => {
       const preview = URL.createObjectURL(file);
       previewUrls.current.add(preview);
@@ -75,7 +86,6 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
       ...current,
       ...selectedImages,
     ]);
-    event.target.value = '';
   };
 
   const updateStock = (key, value) => {
@@ -103,6 +113,7 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
     if (saving) return;
     setSaving(true);
     setError('');
+    setImageError('');
     setSuccess('');
 
     try {
@@ -238,8 +249,9 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
             </div>
           )}
           <div className={styles.formGroup}>
-            <label htmlFor="product-images">Add images (up to 5 total)</label>
+            <label htmlFor="product-images">Add images (up to 5 per product, {MAX_UPLOAD_MB} MB in total each time you save)</label>
             <input id="product-images" type="file" multiple accept="image/*" onChange={selectImages} className={styles.fileInput} />
+            {imageError && <p className={styles.errorMessage} role="alert">{imageError}</p>}
           </div>
           {images.length > 0 && (
             <div className={styles.imageGrid}>

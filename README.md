@@ -120,10 +120,8 @@ A modern, responsive e-commerce frontend application built with **React**, **Vit
   - Lucide React icons for visual clarity
 
 - ✅ **Footer** (`Footer.jsx`)
-  - Four-column layout (Brand, Shop, Help, Newsletter)
+  - Three-column layout (Brand, Shop, Help)
   - Navigation links to all major pages
-  - Newsletter signup form with email input
-  - Social media icons (Facebook, Twitter, Instagram)
   - Copyright and current year display
   - Dark mode support
 
@@ -309,7 +307,7 @@ A modern, responsive e-commerce frontend application built with **React**, **Vit
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v16 or higher)
+- Node.js 22.12 or newer
 - npm or yarn
 - Backend API running (for full functionality)
 

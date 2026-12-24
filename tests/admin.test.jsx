@@ -85,6 +85,23 @@ describe('product form', () => {
     expect(screen.getByLabelText('Red X stock').value).toBe('4');
   });
 
+  test('refuses new images over 4 MB in total', async () => {
+    const user = userEvent.setup();
+    renderForm(createProduct({ images: [] }), vi.fn());
+    const image = (name, megabytes) => new File([new Uint8Array(megabytes * 1024 * 1024)], name, { type: 'image/png' });
+    const input = screen.getByLabelText(/Add images/);
+    const previews = () => document.querySelectorAll('img[src="blob:preview"]').length;
+
+    await user.upload(input, image('first.png', 3));
+    expect(previews()).toBe(1);
+    await user.upload(input, image('second.png', 2));
+    expect(screen.getByRole('alert').textContent).toMatch(/4 MB in total/);
+    expect(previews()).toBe(1);
+    await user.upload(input, image('small.png', 1));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(previews()).toBe(2);
+  });
+
   test('requires a size and refuses duplicates', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

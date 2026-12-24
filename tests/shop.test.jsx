@@ -132,6 +132,17 @@ describe('search engine details', () => {
   });
 });
 
+test('the login page and footer have no buttons or links that do nothing', async () => {
+  open('/login');
+  await screen.findByLabelText(/password/i, { selector: 'input' });
+  expect(screen.queryByText(/google|facebook/i)).toBeNull();
+  const footer = within(screen.getByRole('contentinfo'));
+  expect(footer.queryByRole('textbox')).toBeNull();
+  expect(footer.queryByRole('button')).toBeNull();
+  const targets = footer.getAllByRole('link').map((link) => link.getAttribute('href'));
+  expect(targets.filter((target) => !/^\/[a-z]/.test(target))).toEqual([]);
+});
+
 describe('admin area', () => {
   test('is closed to customers', async () => {
     signIn();
