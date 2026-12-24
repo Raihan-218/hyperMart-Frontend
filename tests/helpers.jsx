@@ -25,7 +25,7 @@ export const resetApi = () => {
     const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
     const params = { ...config.params };
     requests.push({ endpoint, body, params });
-    const [status, data] = routes[endpoint]?.(body, params) ?? [404, { message: `No mock for ${endpoint}` }];
+    const [status, data] = (await routes[endpoint]?.(body, params)) ?? [404, { message: `No mock for ${endpoint}` }];
     const response = { status, data, headers: {}, config };
     if (status >= 400) throw new AxiosError(`Request failed with status code ${status}`, 'ERR', config, null, response);
     return response;

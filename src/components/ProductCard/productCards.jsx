@@ -5,11 +5,11 @@ import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { imageSources, resizedImage } from '../../utils/images.js';
 import { formatPrice } from '../../utils/orders.js';
+import { isSoldOut } from '../../utils/stock.js';
 import styles from './ProductCards.module.css';
 
 const ProductCard = ({ product }) => {
   const image = product.images?.[0]?.url;
-  const soldOut = product.inventory?.length > 0 && product.inventory.every(({ stock }) => stock <= 0);
 
   return (
     <Link to={`/product/${product._id}`} className={styles.productCard}>
@@ -23,7 +23,7 @@ const ProductCard = ({ product }) => {
           decoding="async"
           className={styles.productImage}
         />
-        {soldOut && <span className={styles.soldOut}>Sold out</span>}
+        {isSoldOut(product) && <span className={styles.soldOut}>Sold out</span>}
         <div className={styles.viewOverlay}>
           <span>View Details</span>
         </div>

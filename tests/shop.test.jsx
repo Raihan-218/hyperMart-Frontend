@@ -89,11 +89,60 @@ test('cards show sold out products and ratings', async () => {
   mockApi({ 'get /products': () => listOf([
     createProduct({ inventory: [{ color: 'Red', size: 'S', stock: 0 }], averageRating: 4.5, numReviews: 2 }),
     createProduct({ _id: 'p2', name: 'Old Tee', inventory: [] }),
+    createProduct({ _id: 'p3', name: 'New Tee' }),
   ]) });
   open('/kids');
   expect(within((await screen.findByText('Red Tee')).closest('a')).getByText('Sold out')).toBeTruthy();
   screen.getByLabelText('Rated 4.5 out of 5 by 2');
-  expect(within(screen.getByText('Old Tee').closest('a')).queryByText('Sold out')).toBeNull();
+  expect(within(screen.getByText('Old Tee').closest('a')).getByText('Sold out')).toBeTruthy();
+  expect(within(screen.getByText('New Tee').closest('a')).queryByText('Sold out')).toBeNull();
+});
+
+test('a product without stock records cannot be added to the cart', async () => {
+  signIn();
+  mockApi({ 'get /products/p1': () => [200, { product: createProduct({ inventory: [] }) }], 'get /reviews/p1': () => [200, { reviews: [] }] });
+  open('/product/p1');
+  expect((await screen.findByRole('button', { name: 'Out of Stock' })).disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'S' }).disabled).toBe(true);
+  expect(JSON.parse(document.querySelector('#page-json-ld').textContent).offers.availability).toBe('https://schema.org/OutOfStock');
+});
+
+describe('going back to a list', () => {
+  const visitProductAndReturn = async (user) => {
+    mockApi({ 'get /products/p1': () => [200, { product: createProduct() }], 'get /reviews/p1': () => [200, { reviews: [] }] });
+    await user.click(await screen.findByText('Red Tee'));
+    await screen.findByRole('button', { name: 'Add to Cart' });
+    window.history.back();
+    await screen.findByRole('heading', { name: "Men's Collection" });
+  };
+
+  test('shows it at once, and then the latest prices', async () => {
+    const user = userEvent.setup();
+    open('/men?sort=name');
+    let answer;
+    await screen.findByText('Red Tee');
+    mockApi({ 'get /products': (body, { sort }) => (sort ? new Promise((resolve) => { answer = resolve; }) : listOf([])) });
+    await visitProductAndReturn(user);
+    screen.getByText('₹1,050.00');
+    screen.getByText('1 product');
+    expect(screen.queryByText('Loading products…')).toBeNull();
+
+    answer(listOf([createProduct({ price: 900 })]));
+    await screen.findByText('₹900.00');
+  });
+
+  test('keeps showing it when the connection is lost, but other lists say so', async () => {
+    const user = userEvent.setup();
+    open('/men');
+    await screen.findByText('Red Tee');
+    mockApi({ 'get /products': () => [500, { message: 'No connection' }] });
+    await visitProductAndReturn(user);
+    await waitFor(() => expect(lastQuery()).toMatchObject({ category: 'men', page: 1 }));
+    screen.getByText('Red Tee');
+    expect(screen.queryByText('No connection')).toBeNull();
+    await user.click(screen.getByLabelText('In stock'));
+    await screen.findByText('No connection');
+  });
 });
 
 test('images from Cloudinary are resized, and others are left alone', () => {

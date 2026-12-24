@@ -14,13 +14,14 @@ const SORTS = { newest: 'Newest', price_asc: 'Price: low to high', price_desc: '
 // hasSearchBox is off on the results page, where the search box in the menu does that job.
 export default function ProductCollection({ category, title, description, hasSearchBox = true }) {
   const { get, page, setFilters, setPage, key } = useUrlFilters();
+  const name = `${category || 'all'}?${key}`;
   const { data, loading, error } = useLoad(() => {
     const params = { page, limit: PAGE_SIZE, sort: get('sort') || 'newest' };
     if (category) params.category = category;
     if (get('q').trim()) params.search = get('q').trim();
     FILTERS.forEach((name) => { if (get(name)) params[name] = get(name); });
     return getProducts(params);
-  }, `${category}?${key}`);
+  }, name, name);
 
   const products = data?.products || [];
   const total = data?.pagination?.total ?? 0;

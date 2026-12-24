@@ -10,6 +10,7 @@ import { getProductById, getProductsByCategory } from '../../services/productSer
 import { addReview, deleteReview, getCanReview, getReviews } from '../../services/reviewService.js';
 import { getWishlist, toggleWishlist } from '../../services/wishlistService.js';
 import { resizedImage } from '../../utils/images.js';
+import { isSoldOut } from '../../utils/stock.js';
 import { useLoginState } from '../../utils/useLoginState.js';
 import { usePageMeta } from '../../utils/usePageMeta.js';
 
@@ -47,7 +48,6 @@ const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: '
 const getProductMeta = (product) => {
   if (!product) return {};
   const images = (product.images || []).map(getImageUrl).filter(Boolean).map((image) => resizedImage(image, 1200));
-  const inStock = !product.inventory?.length || product.inventory.some(({ stock }) => stock > 0);
   return {
     title: product.name,
     description: product.description,
@@ -65,7 +65,7 @@ const getProductMeta = (product) => {
         url: `${window.location.origin}/product/${product._id}`,
         price: product.price,
         priceCurrency: 'INR',
-        availability: `https://schema.org/${inStock ? 'InStock' : 'OutOfStock'}`,
+        availability: `https://schema.org/${isSoldOut(product) ? 'OutOfStock' : 'InStock'}`,
       },
       ...(product.numReviews > 0 && {
         aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(product.averageRating.toFixed(1)), reviewCount: product.numReviews },
@@ -350,14 +350,12 @@ const ProductDetailPage = () => {
   ];
   const availableSizeOptions = allSizeOptions.map((size) => ({
     ...size,
-    available: size.available && (
-      inventory.length === 0 ||
-      inventory.some((variant) => variant.size === size.name && (!selectedColor || variant.color === selectedColor.name) && Number(variant.stock) > 0)
-    ),
+    available: size.available
+      && inventory.some((variant) => variant.size === size.name && (!selectedColor || variant.color === selectedColor.name) && Number(variant.stock) > 0),
   }));
   const selectedVariant = inventory.find((variant) => variant.color === selectedColor?.name && variant.size === selectedSize);
-  const stockLimit = inventory.length && selectedColor && selectedSize ? Number(selectedVariant?.stock || 0) : null;
-  const outOfStock = stockLimit === 0;
+  const stockLimit = selectedColor && selectedSize ? Number(selectedVariant?.stock || 0) : null;
+  const outOfStock = stockLimit === 0 || isSoldOut(product);
   const maxQuantity = stockLimit == null ? Infinity : stockLimit;
   const suppliedRating = Number(product.averageRating ?? product.rating ?? 0);
   const reviewAverage = reviews.length ? reviews.reduce((total, review) => total + Number(review.rating || 0), 0) / reviews.length : 0;
@@ -396,11 +394,11 @@ const ProductDetailPage = () => {
       setFormError('Choose a valid quantity available for this product.');
       return;
     }
-    if (stockLimit === 0) {
+    if (outOfStock) {
       setFormError('This product is currently out of stock.');
       return;
     }
-    if (inventory.length > 0 && (!selectedVariant || quantity > Number(selectedVariant.stock || 0))) {
+    if (!selectedVariant || quantity > Number(selectedVariant.stock || 0)) {
       setFormError('This color and size combination is unavailable in the selected quantity.');
       return;
     }
@@ -558,11 +556,11 @@ const ProductDetailPage = () => {
               <output aria-live="polite">{quantity}</output>
               <button type="button" onClick={() => setQuantity((value) => Math.min(maxQuantity === Infinity ? value + 1 : maxQuantity, value + 1))} disabled={maxQuantity === Infinity ? false : quantity >= maxQuantity} aria-label="Increase quantity"><Plus size={17} /></button>
             </div>
-            {stockLimit != null && <span className={styles.stockNote}>{outOfStock ? 'Out of stock' : `${stockLimit} available`}</span>}
+            {(outOfStock || stockLimit != null) && <span className={styles.stockNote}>{outOfStock ? 'Out of stock' : `${stockLimit} available`}</span>}
           </div>
 
           <div className={styles.purchaseActions}>
-            <button type="button" className={styles.addToCartButton} onClick={handleAddToCart} disabled={addingToCart || outOfStock || (inventory.length > 0 && (!selectedColor || !selectedSize))}>
+            <button type="button" className={styles.addToCartButton} onClick={handleAddToCart} disabled={addingToCart || outOfStock || !selectedColor || !selectedSize}>
               {addingToCart ? 'Adding…' : outOfStock ? 'Out of Stock' : 'Add to Cart'}
             </button>
             <button type="button" className={`${styles.wishlistButton} ${isWishlisted ? styles.wishlistActive : ''}`} onClick={handleWishlistToggle} aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}>

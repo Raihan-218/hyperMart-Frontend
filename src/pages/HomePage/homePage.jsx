@@ -16,7 +16,7 @@ const SECTIONS = [
 ];
 
 const FeaturedSection = ({ category, title, description }) => {
-  const { data, error } = useLoad(() => getProductsByCategory(category, { limit: FEATURED, options: false }), category);
+  const { data, error } = useLoad(() => getProductsByCategory(category, { limit: FEATURED, options: false }), category, `home-${category}`);
 
   return (
     <section className={styles.section}>
