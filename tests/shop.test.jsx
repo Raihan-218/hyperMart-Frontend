@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test } from 'vitest';
 import App from '../src/App.jsx';
 import { resizedImage } from '../src/utils/images.js';
-import { mockApi, queriesTo, signIn, USER } from './helpers.jsx';
+import { mockApi, queriesTo, sentTo, signIn, USER } from './helpers.jsx';
 
 const PHOTO = 'https://res.cloudinary.com/shop/image/upload/v1/tee.jpg';
 const createProduct = (fields = {}) => ({
@@ -129,6 +129,46 @@ describe('search engine details', () => {
     await screen.findByText('Page not found');
     expect(metaContent('meta[name="robots"]')).toBe('noindex');
     expect(canonical()).toBeUndefined();
+  });
+});
+
+describe('reviews', () => {
+  const openReviews = async (canReview) => {
+    signIn();
+    mockApi({
+      'get /products/p1': () => [200, { product: createProduct() }],
+      'get /reviews/p1': () => [200, { reviews: [] }],
+      'get /reviews/p1/can-review': canReview,
+    });
+    open('/product/p1');
+    return within((await screen.findByRole('heading', { name: 'Customer Reviews' })).closest('section'));
+  };
+  const submitReview = async (user, section) => {
+    await user.click(await section.findByRole('button', { name: '4 out of 5 stars' }));
+    await user.click(section.getByRole('button', { name: 'Submit Review' }));
+  };
+
+  test('are closed until the product has been delivered', async () => {
+    const section = await openReviews(() => [200, { canReview: false }]);
+    await section.findByText(/after an order with it has been delivered/);
+    expect(section.queryByRole('button', { name: 'Submit Review' })).toBeNull();
+  });
+
+  test('can be written by buyers, with the result shown beside the form', async () => {
+    const user = userEvent.setup();
+    const section = await openReviews(() => [200, { canReview: true }]);
+    mockApi({ 'post /reviews/p1': () => [201, {}] });
+    await submitReview(user, section);
+    await section.findByText('Your review has been submitted.');
+    expect(sentTo('post /reviews/p1')).toEqual([{ rating: 4, comment: '' }]);
+  });
+
+  test('show why the server refused one', async () => {
+    const user = userEvent.setup();
+    const section = await openReviews(() => [500, {}]);
+    mockApi({ 'post /reviews/p1': () => [403, { message: 'Not delivered yet.' }] });
+    await submitReview(user, section);
+    await section.findByText('Not delivered yet.');
   });
 });
 

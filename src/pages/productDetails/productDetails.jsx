@@ -6,7 +6,7 @@ import ProductCard from '../../components/ProductCard/productCards.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCart } from '../../context/useCart.js';
 import { getProductById, getProductsByCategory } from '../../services/productService.js';
-import { addReview, deleteReview, getReviews } from '../../services/reviewService.js';
+import { addReview, deleteReview, getCanReview, getReviews } from '../../services/reviewService.js';
 import { getWishlist, toggleWishlist } from '../../services/wishlistService.js';
 import { resizedImage } from '../../utils/images.js';
 import { useLoginState } from '../../utils/useLoginState.js';
@@ -114,6 +114,8 @@ const ProductDetailPage = () => {
   const [reviews, setReviews] = useState([]);
   const [wishlistedIds, setWishlistedIds] = useState([]);
   const [reviewsError, setReviewsError] = useState('');
+  const [reviewNotice, setReviewNotice] = useState('');
+  const [canReview, setCanReview] = useState(null); // null until the server has answered
   const [wishlistError, setWishlistError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -143,6 +145,7 @@ const ProductDetailPage = () => {
       setRelatedProductsError('');
       setReviews([]);
       setReviewsError('');
+      setReviewNotice('');
 
       try {
         const productResponse = await getProductById(id);
@@ -211,7 +214,11 @@ const ProductDetailPage = () => {
     let active = true;
     setWishlistError('');
     setWishlistedIds([]);
+    setCanReview(null);
     if (isAuthenticated) {
+      getCanReview(id)
+        .then(({ data }) => { if (active) setCanReview(data.canReview); })
+        .catch(() => { if (active) setCanReview(true); }); // The server checks again when a review is sent.
       getWishlist()
         .then((response) => {
           if (active) setWishlistedIds((response.data?.wishlist || []).map((item) => String(item?._id || item)));
@@ -257,11 +264,8 @@ const ProductDetailPage = () => {
 
   const handleReviewSubmit = async (event) => {
     event.preventDefault();
-    if (!reviewForm.rating) {
-      setFormError('Please select a rating before submitting your review.');
-      return;
-    }
-
+    setReviewsError('');
+    setReviewNotice('');
     setSubmittingReview(true);
     try {
       await addReview(id, {
@@ -270,11 +274,10 @@ const ProductDetailPage = () => {
       });
       const updatedReviews = await getReviews(id);
       setReviews(updatedReviews.data?.reviews || []);
-      setReviewsError('');
       setReviewForm({ rating: 0, comment: '' });
-      setCartMessage('Your review has been submitted.');
+      setReviewNotice('Your review has been submitted.');
     } catch (reviewError) {
-      setFormError(getApiMessage(reviewError) || 'Unable to submit your review right now.');
+      setReviewsError(getApiMessage(reviewError) || 'Unable to submit your review right now.');
     } finally {
       setSubmittingReview(false);
     }
@@ -283,14 +286,15 @@ const ProductDetailPage = () => {
   const handleDeleteReview = async (commentId) => {
     if (!commentId || !isAuthenticated) return;
 
+    setReviewsError('');
+    setReviewNotice('');
     setDeletingReviewId(commentId);
     try {
       const { data } = await deleteReview(commentId);
       setProduct((current) => ({ ...current, averageRating: data.averageRating, numReviews: data.numReviews }));
       const updatedReviews = await getReviews(id);
       setReviews(updatedReviews.data?.reviews || []);
-      setReviewsError('');
-      setCartMessage('Your review comment has been removed.');
+      setReviewNotice('Your review comment has been removed.');
     } catch (deleteError) {
       setReviewsError(getApiMessage(deleteError) || 'Unable to remove this review right now.');
     } finally {
@@ -594,7 +598,9 @@ const ProductDetailPage = () => {
           {rating > 0 && <div className={styles.reviewTotals}><strong>{rating.toFixed(1)}</strong><StarRating rating={rating} /><span>{reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}</span></div>}
         </div>
 
-        {isAuthenticated ? <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
+        {!isAuthenticated && <p className={styles.reviewForm}><Link to="/login" state={loginState} className={styles.textButton}>Log in to write a review</Link></p>}
+        {isAuthenticated && canReview === false && <p className={styles.reviewForm}>You can review this product after an order with it has been delivered to you.</p>}
+        {isAuthenticated && canReview && <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
           <div className={styles.reviewFormHeader}>
             <label htmlFor="review-rating">Your rating</label>
             <StarRating rating={reviewForm.rating} onRating={(value) => setReviewForm((current) => ({ ...current, rating: value }))} label="Review rating" />
@@ -603,7 +609,8 @@ const ProductDetailPage = () => {
           <button type="submit" className={styles.primaryButton} disabled={submittingReview || !reviewForm.rating}>
             {submittingReview ? 'Submitting...' : 'Submit Review'}
           </button>
-        </form> : <p className={styles.reviewForm}><Link to="/login" state={loginState} className={styles.textButton}>Log in to write a review</Link></p>}
+        </form>}
+        {reviewNotice && <p className={styles.successMessage} role="status"><Check aria-hidden="true" />{reviewNotice}</p>}
 
         {reviewsError && <p className={styles.errorMessage} role="alert">{reviewsError}</p>}
         {reviews.length ? (
