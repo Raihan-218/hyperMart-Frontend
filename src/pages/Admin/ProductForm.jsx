@@ -186,8 +186,6 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
   return (
     <section className={styles.formCard}>
       <h1 className={styles.title}>{title}</h1>
-      {error && <p className={styles.errorMessage} role="alert">{error}</p>}
-      {success && <p className={styles.successMessage} role="status">{success}</p>}
 
       <form onSubmit={submit} className={styles.form}>
         <section className={styles.section}>
@@ -317,6 +315,8 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
         </section>
 
         <p className={styles.note}>The current product model has no active/inactive field; products can only be removed using the existing delete behavior.</p>
+        {error && <p className={styles.errorMessage} role="alert">{error}</p>}
+        {success && <p className={styles.successMessage} role="status">{success}</p>}
         <div className={styles.formActions}>
           <button type="submit" className={styles.submitButton} disabled={saving}>{saving ? 'Saving…' : submitLabel}</button>
         </div>

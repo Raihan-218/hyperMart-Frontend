@@ -58,6 +58,8 @@ describe('inventory page', () => {
 
 describe('product form', () => {
   const renderForm = (product, onSubmit) => render(<ProductForm product={product} title="Edit" submitLabel="Save" onSubmit={onSubmit} />);
+  // The form is long, so a message far from the button would be off screen.
+  const expectBesideSave = (message) => expect(message.nextElementSibling.contains(screen.getByText('Save'))).toBe(true);
 
   test('keeps stock when a color or size is cleared and renamed', async () => {
     const user = userEvent.setup();
@@ -80,7 +82,7 @@ describe('product form', () => {
     const onSubmit = vi.fn(async () => ({ updatedProduct }));
     renderForm(createProduct(), onSubmit);
     await user.click(screen.getByText('Save'));
-    await screen.findByText('Product saved successfully.');
+    expectBesideSave(await screen.findByText('Product saved successfully.'));
     expect(onSubmit.mock.calls[0][0].has('inventory')).toBe(false);
     expect(screen.getByLabelText('Red X stock').value).toBe('4');
   });
@@ -107,7 +109,7 @@ describe('product form', () => {
     const onSubmit = vi.fn();
     renderForm(createProduct({ sizes: [], inventory: [] }), onSubmit);
     await user.click(screen.getByText('Save'));
-    await screen.findByText(/Add at least one size so/);
+    expectBesideSave(await screen.findByText(/Add at least one size so/));
     for (const label of ['Size 1', 'Size 2']) {
       await user.click(screen.getByText('+ Add size'));
       await user.type(screen.getByLabelText(label), 'S');
