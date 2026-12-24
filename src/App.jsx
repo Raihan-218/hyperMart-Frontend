@@ -20,6 +20,7 @@ import SignUpPage from './pages/SignUp/SignUpPage.jsx';
 import CartPage from './pages/CartPage/CartPage.jsx';
 import ProductDetailPage from './pages/productDetails/productDetails.jsx';
 import ProfilePage from './pages/Profile/ProfilePage.jsx';
+import OrderPage from './pages/OrderPage/OrderPage.jsx';
 import VerifyEmailPage from './pages/VerifyEmail/VerifyEmailPage.jsx';
 import SupportPage from './pages/SupportPage/SupportPage.jsx';
 
@@ -91,6 +92,15 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/orders/:orderId"
+                  element={
+                    <ProtectedRoute>
+                      <OrderPage />
                     </ProtectedRoute>
                   }
                 />

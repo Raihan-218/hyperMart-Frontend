@@ -177,6 +177,34 @@
   color: inherit;
 }
 
+.taxNote {
+  margin: -0.5rem 0 0;
+  font-size: 0.88rem;
+  color: var(--secondary-color);
+}
+
+.paymentSection {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.5rem 0 0;
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.paymentSection legend {
+  float: left;
+  margin-bottom: 0.15rem;
+  font-weight: 600;
+}
+
+.paymentSection label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
 .errorMessage {
   color: #b42318;
   margin: 0.75rem 0 0;

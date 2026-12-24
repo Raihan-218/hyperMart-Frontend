@@ -11,5 +11,5 @@ export const updateCartItemQuantity = (cartItemId, qty) =>
 export const removeCartItem = (cartItemId) =>
   api.delete(`/carts/remove/${cartItemId}`);
 
-export const checkout = (shippingAddress) =>
-  api.post('/carts/checkout', { shippingAddress });
+export const checkout = (details) =>
+  api.post('/carts/checkout', details);

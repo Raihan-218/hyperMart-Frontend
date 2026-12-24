@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { updateUserProfile } from '../../services/authService.js';
 import { cancelMyOrder, getMyOrders } from '../../services/orderService.js';
 import { getWishlist, removeWishlistItem } from '../../services/wishlistService.js';
+import { formatPrice, getOrderTotalRows, getPaymentStatusLabel } from '../../utils/orders.js';
 import styles from './ProfilePage.module.css';
 
 const defaultFormState = (user) => {
@@ -255,24 +256,19 @@ const ProfilePage = () => {
               ) : (
                 <div className={styles.orderList}>
                   {orders.map((order) => {
-                    const itemsSubtotal = Number(order.subtotal ?? (order.items || []).reduce(
-                      (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
-                      0
-                    ));
-                    const taxAmount = Number(order.taxAmount ?? Math.max(0, Number(order.totalAmount || 0) - itemsSubtotal));
                     const isCancellable = ['Pending', 'Confirmed', 'Processing'].includes(order.status || 'Pending');
 
                     return (
                     <article className={styles.orderCard} key={order._id}>
                       <header className={styles.orderHeader}>
                         <div>
-                          <h2>Order #{String(order._id).slice(-8).toUpperCase()}</h2>
+                          <h2><Link to={`/orders/${order._id}`}>Order #{String(order._id).slice(-8).toUpperCase()}</Link></h2>
                           <p>{order.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'Date unavailable'}</p>
                         </div>
                         <div className={styles.orderStatus}>
                           <span className={order.status === 'Cancelled' ? styles.cancelledStatus : ''}>{order.status || 'Pending'}</span>
                           <strong>₹{Number(order.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
-                          {order.refundStatus === 'pending' && <small>Refund pending</small>}
+                          <small>{getPaymentStatusLabel(order)}</small>
                         </div>
                       </header>
                       <ul className={styles.orderItems}>
@@ -289,11 +285,8 @@ const ProfilePage = () => {
                         ))}
                       </ul>
                       <div className={styles.orderBreakdown}>
-                        <div><span>Items subtotal</span><span>₹{itemsSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
-                        <div><span>GST (18%)</span><span>₹{taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
-                        <div><span>Shipping</span><span>{Number(order.shippingAmount || 0) === 0 ? 'Free' : `₹${Number(order.shippingAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}</span></div>
-                        {Number(order.discountAmount || 0) > 0 && <div><span>Discount</span><span>-₹{Number(order.discountAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>}
-                        <div className={styles.orderTotal}><strong>Total</strong><strong>₹{Number(order.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
+                        {getOrderTotalRows(order).map(({ label, value }) => <div key={label}><span>{label}</span><span>{value}</span></div>)}
+                        <div className={styles.orderTotal}><strong>Total</strong><strong>{formatPrice(order.totalAmount)}</strong></div>
                       </div>
                       <section className={styles.customerTimeline} aria-label={`Delivery updates for order ${String(order._id).slice(-8)}`}>
                         <h3>Delivery updates</h3>

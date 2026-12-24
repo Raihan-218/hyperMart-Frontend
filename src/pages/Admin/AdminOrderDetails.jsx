@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getAdminOrder, getDeliveryPeople, updateAdminOrder } from '../../services/orderService.js';
+import { getAdminOrder, getDeliveryPeople, retryAdminRefund, updateAdminOrder } from '../../services/orderService.js';
+import { getOrderTotalRows, getPaymentMethodLabel, getPaymentStatusLabel } from '../../utils/orders.js';
 import styles from './AdminOrderDetails.module.css';
 
 const ORDER_STATUSES = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered'];
@@ -69,19 +70,6 @@ const AdminOrderDetails = () => {
     return () => { active = false; };
   }, [orderId]);
 
-  const itemsSubtotal = useMemo(() => {
-    if (!order) return 0;
-    const lineSubtotal = (order.items || []).reduce(
-      (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
-      0
-    );
-    return Number(order.subtotal) > 0 || lineSubtotal === 0 ? Number(order.subtotal || 0) : lineSubtotal;
-  }, [order]);
-
-  const taxAmount = order
-    ? Number(order.taxAmount ?? Math.max(0, Number(order.totalAmount || 0) + Number(order.discountAmount || 0) - itemsSubtotal - Number(order.shippingAmount || 0)))
-    : 0;
-
   const handleSave = async (event) => {
     event.preventDefault();
     if (!order || saving) return;
@@ -100,6 +88,23 @@ const AdminOrderDetails = () => {
       setMessage(data.message || 'Order updated successfully.');
     } catch (updateError) {
       setError(errorMessage(updateError, 'Unable to update this order.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRefund = async () => {
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      const { data: { refundStatus } } = await retryAdminRefund(order._id);
+      setOrder((current) => ({ ...current, refundStatus }));
+      if (refundStatus === 'failed') setError('Razorpay could not complete the refund. Check the payment in the Razorpay dashboard.');
+      else setMessage(refundStatus === 'processed' ? 'Refund completed.' : 'Refund requested. Razorpay is still processing it.');
+    } catch (refundError) {
+      setError(errorMessage(refundError, 'Unable to refund this order.'));
     } finally {
       setSaving(false);
     }
@@ -129,13 +134,6 @@ const AdminOrderDetails = () => {
   const currentStatusOptions = canChangeStatus
     ? [orderStatus, ...(NEXT_ORDER_STATUS[orderStatus] ? [NEXT_ORDER_STATUS[orderStatus]] : [])]
     : [orderStatus];
-  const paymentStatus = order.refundStatus === 'pending'
-    ? 'Refund pending'
-    : order.refundStatus === 'processed'
-      ? 'Refund processed'
-      : order.paymentId && order.paymentId !== 'pending'
-        ? 'Paid'
-        : 'Payment pending';
   const trackingHistory = Array.isArray(order.trackingHistory) ? [...order.trackingHistory] : [];
   const currentHistoryIndex = trackingHistory.reduce(
     (latestIndex, item, index) => item.status === orderStatus ? index : latestIndex,
@@ -219,7 +217,7 @@ const AdminOrderDetails = () => {
             <dl className={styles.details}>
               <div><dt>Name</dt><dd>{order.user?.fullName || 'Customer information unavailable'}</dd></div>
               <div><dt>Email</dt><dd>{order.user?.email || 'Not available'}</dd></div>
-              <div><dt>Phone</dt><dd>{order.user?.phoneNumber || 'Not provided'}</dd></div>
+              <div><dt>Phone</dt><dd>{order.contactPhone || order.user?.phoneNumber || 'Not provided'}</dd></div>
               <div><dt>Order date</dt><dd>{order.createdAt ? new Date(order.createdAt).toLocaleString() : 'Not available'}</dd></div>
             </dl>
           </section>
@@ -234,14 +232,17 @@ const AdminOrderDetails = () => {
           <section className={styles.panel}>
             <h2>Payment & total</h2>
             <dl className={styles.details}>
-              <div><dt>Payment status</dt><dd>{paymentStatus}</dd></div>
+              <div><dt>Payment method</dt><dd>{getPaymentMethodLabel(order)}</dd></div>
+              <div><dt>Payment status</dt><dd>{getPaymentStatusLabel(order)}</dd></div>
               {order.paymentId && order.paymentId !== 'pending' && <div><dt>Payment reference</dt><dd>{order.paymentId}</dd></div>}
-              <div><dt>Items subtotal</dt><dd>{currency(itemsSubtotal)}</dd></div>
-              <div><dt>Shipping</dt><dd>{Number(order.shippingAmount || 0) === 0 ? 'Free' : currency(order.shippingAmount)}</dd></div>
-              <div><dt>Tax / GST</dt><dd>{currency(taxAmount)}</dd></div>
-              {Number(order.discountAmount || 0) > 0 && <div><dt>Discount</dt><dd>−{currency(order.discountAmount)}</dd></div>}
+              {getOrderTotalRows(order).map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               <div className={styles.total}><dt>Final total</dt><dd>{currency(order.totalAmount)}</dd></div>
             </dl>
+            {['pending', 'failed'].includes(order.refundStatus) && (
+              <button className={styles.saveButton} type="button" onClick={handleRefund} disabled={saving}>
+                {order.refundId && order.refundStatus === 'pending' ? 'Check refund status' : 'Retry refund'}
+              </button>
+            )}
           </section>
 
           <section className={styles.panel}>

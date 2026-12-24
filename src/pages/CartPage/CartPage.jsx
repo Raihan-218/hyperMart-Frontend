@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../../context/useCart';
 import { useAuth } from '../../context/AuthContext';
+import { formatPrice } from '../../utils/orders';
 import styles from './CartPage.module.css';
 
 const defaultAddress = (user) => ({
@@ -12,18 +13,27 @@ const defaultAddress = (user) => ({
   country: user?.address?.country || 'India',
 });
 
+const PAYMENT_METHOD_LABELS = {
+  razorpay: 'Pay online (UPI, card or netbanking)',
+  cod: 'Cash on delivery',
+};
+
 const CartPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { cartItems, cartTotals, removeFromCart, updateQuantity, checkoutCart, loading } = useCart();
+  const { cartItems, cartTotals, paymentMethods, removeFromCart, updateQuantity, checkoutCart, loading } = useCart();
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [cartError, setCartError] = useState('');
   const [pendingItemId, setPendingItemId] = useState('');
   const [shippingAddress, setShippingAddress] = useState(defaultAddress(user));
+  const [phone, setPhone] = useState(user?.phoneNumber || '');
+  const [chosenMethod, setChosenMethod] = useState('');
+  const paymentMethod = paymentMethods.includes(chosenMethod) ? chosenMethod : paymentMethods[0];
 
   useEffect(() => {
     setShippingAddress(defaultAddress(user));
+    setPhone(user?.phoneNumber || '');
   }, [user]);
 
   const totalItems = cartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
@@ -61,15 +71,23 @@ const CartPage = () => {
       setCheckoutError('Please add a complete shipping address before checkout.');
       return;
     }
+    if (phone.replace(/\D/g, '').length < 10) {
+      setCheckoutError('Please add a phone number so the courier can reach you.');
+      return;
+    }
 
     try {
       setCheckoutLoading(true);
       setCheckoutError('');
-      await checkoutCart(shippingAddress);
-      navigate('/profile');
+      const { order, alreadyPaid } = await checkoutCart({
+        shippingAddress,
+        phone,
+        paymentMethod,
+        expectedTotal: cartTotals.totalAmount,
+      });
+      navigate(`/orders/${order._id}`, { state: { justPlaced: true, alreadyPaid } });
     } catch (error) {
-      const message = error?.response?.data?.message || 'Unable to create your order right now.';
-      setCheckoutError(message);
+      setCheckoutError(error?.message || 'Unable to create your order right now.');
     } finally {
       setCheckoutLoading(false);
     }
@@ -113,10 +131,6 @@ const CartPage = () => {
               <span>₹{Number(cartTotals.subtotal || 0).toFixed(2)}</span>
             </div>
             <div className={styles.summaryLine}>
-              <span>GST (18%)</span>
-              <span>₹{Number(cartTotals.taxAmount || 0).toFixed(2)}</span>
-            </div>
-            <div className={styles.summaryLine}>
               <span>Shipping</span>
               <span>{Number(cartTotals.shippingAmount || 0) === 0 ? 'Free' : `₹${Number(cartTotals.shippingAmount).toFixed(2)}`}</span>
             </div>
@@ -130,6 +144,7 @@ const CartPage = () => {
               <span>Total</span>
               <span>₹{Number(cartTotals.totalAmount || 0).toFixed(2)}</span>
             </div>
+            <p className={styles.taxNote}>Includes GST of {formatPrice(cartTotals.taxAmount)}</p>
 
             <div className={styles.addressSection}>
               <h3>Shipping Address</h3>
@@ -139,12 +154,25 @@ const CartPage = () => {
                 <input value={shippingAddress.state} onChange={(event) => updateAddressField('state', event.target.value)} placeholder="State" />
                 <input value={shippingAddress.postalCode} onChange={(event) => updateAddressField('postalCode', event.target.value)} placeholder="Postal code" />
                 <input value={shippingAddress.country} onChange={(event) => updateAddressField('country', event.target.value)} placeholder="Country" />
+                <input type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone number for delivery" aria-label="Phone number for delivery" />
               </div>
             </div>
 
+            <fieldset className={styles.paymentSection}>
+              <legend>Payment method</legend>
+              {paymentMethods.map((method) => (
+                <label key={method}>
+                  <input type="radio" name="paymentMethod" value={method} checked={paymentMethod === method} onChange={() => setChosenMethod(method)} />
+                  {PAYMENT_METHOD_LABELS[method]}
+                </label>
+              ))}
+            </fieldset>
+
             {checkoutError && <p className={styles.errorMessage} role="alert">{checkoutError}</p>}
             <button className={styles.checkoutButton} onClick={handleCheckout} disabled={checkoutLoading || loading}>
-              {checkoutLoading ? 'Processing...' : 'Proceed to Checkout'}
+              {checkoutLoading
+                ? 'Processing...'
+                : paymentMethod === 'razorpay' ? `Pay ${formatPrice(cartTotals.totalAmount)}` : 'Place order'}
             </button>
           </div>
         </div>

@@ -444,6 +444,7 @@ const ProductDetailPage = () => {
 
           <div className={styles.priceBlock}>
             <span className={styles.productPrice}>{formatPrice(product.price)}</span>
+            <span className={styles.ratingCount}>Inclusive of all taxes</span>
             {hasMrp && <><span className={styles.mrpPrice}>MRP {formatPrice(mrp)}</span><span className={styles.discount}>{Math.round(((mrp - regularPrice) / mrp) * 100)}% OFF</span></>}
           </div>
 

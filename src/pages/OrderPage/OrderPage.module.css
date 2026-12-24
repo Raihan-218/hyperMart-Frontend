@@ -1,0 +1,91 @@
+.page {
+  max-width: 720px;
+  padding-block: 2.5rem;
+}
+
+.header {
+  margin-bottom: 1.5rem;
+}
+
+.header h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--secondary-color);
+  font-size: 0.9rem;
+}
+
+.items,
+.totals {
+  margin: 0;
+  padding: 1rem 0;
+  list-style: none;
+  border-top: 1px solid var(--border-color);
+}
+
+.items li,
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+}
+
+.items small {
+  display: block;
+  text-transform: capitalize;
+}
+
+.totals dd {
+  margin: 0;
+}
+
+.items li > span:last-child,
+.totals dd {
+  white-space: nowrap;
+}
+
+.totals .total {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.details h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.details p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.primary {
+  padding: 0.7rem 1.2rem;
+  border-radius: 6px;
+  background: var(--button-bg);
+  color: var(--button-text);
+}
+
+.primary:hover {
+  background: var(--button-hover-bg);
+}

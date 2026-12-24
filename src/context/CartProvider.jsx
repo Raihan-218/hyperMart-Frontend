@@ -8,6 +8,7 @@ import {
   removeCartItem as apiRemoveCartItem,
   checkout as apiCheckout,
 } from '../services/cartService';
+import { loadRazorpay, payForOrder } from '../services/paymentService';
 
 const emptyCartTotals = {
   subtotal: 0,
@@ -20,8 +21,9 @@ const emptyCartTotals = {
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
   const [cartTotals, setCartTotals] = useState(emptyCartTotals);
+  const [paymentMethods, setPaymentMethods] = useState(['cod']);
   const [loading, setLoading] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -37,6 +39,7 @@ export const CartProvider = ({ children }) => {
       setLoading(true);
       const res = await getCart();
       setCartTotals(res.data.totals || emptyCartTotals);
+      setPaymentMethods(res.data.paymentMethods || ['cod']);
       setCartItems((res.data.cartItems || []).map((item) => ({
         ...item,
         cartItemId: item._id,
@@ -99,19 +102,22 @@ export const CartProvider = ({ children }) => {
     }
   };
 
-  const checkoutCart = async (shippingAddress) => {
+  // details: { shippingAddress, phone, paymentMethod, expectedTotal }
+  const checkoutCart = async (details) => {
     if (!isAuthenticated) {
       throw new Error('Please sign in to complete checkout.');
     }
 
     try {
-      const response = await apiCheckout(shippingAddress);
-      setCartItems([]);
-      setCartTotals(emptyCartTotals);
-      return response.data;
+      if (details.paymentMethod === 'razorpay') await loadRazorpay();
+      const { data } = await apiCheckout(details);
+      const order = data.payment ? await payForOrder(data, user, details.phone) : data.orderDetails;
+      return { order, alreadyPaid: Boolean(data.alreadyPaid) };
     } catch (error) {
       console.error('Failed to complete checkout', error);
       throw error;
+    } finally {
+      await fetchCart();
     }
   };
 
@@ -123,6 +129,7 @@ export const CartProvider = ({ children }) => {
   const value = {
     cartItems,
     cartTotals,
+    paymentMethods,
     addToCart,
     updateQuantity,
     removeFromCart,
