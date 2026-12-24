@@ -5,6 +5,7 @@ import { updateUserProfile } from '../../services/authService.js';
 import { cancelMyOrder, getMyOrders } from '../../services/orderService.js';
 import { getWishlist, removeWishlistItem } from '../../services/wishlistService.js';
 import { formatPrice, getOrderTotalRows, getPaymentStatusLabel } from '../../utils/orders.js';
+import ChangePasswordForm from './ChangePasswordForm.jsx';
 import styles from './ProfilePage.module.css';
 
 const defaultFormState = (user) => {
@@ -212,7 +213,13 @@ const ProfilePage = () => {
               Wishlist
             </button>
             <Link className={styles.navItem} to="/cart">Cart</Link>
-            <button type="button" className={styles.navItem}>Account Settings</button>
+            <button
+              type="button"
+              className={`${styles.navItem} ${activeSection === 'password' ? styles.active : ''}`}
+              onClick={() => setActiveSection('password')}
+            >
+              Change Password
+            </button>
             <button type="button" className={`${styles.navItem} ${styles.logout}`} onClick={logout}>Logout</button>
           </nav>
         </aside>
@@ -226,7 +233,9 @@ const ProfilePage = () => {
                   ? 'My Wishlist'
                   : activeSection === 'orders'
                     ? 'Order History'
-                    : 'My Profile'}
+                    : activeSection === 'password'
+                      ? 'Change Password'
+                      : 'My Profile'}
               </h1>
             </div>
             {activeSection === 'profile' && !isEditing && (
@@ -239,7 +248,7 @@ const ProfilePage = () => {
           {message && <div className={styles.successMessage}>{message}</div>}
           {error && <div className={styles.errorMessage}>{error}</div>}
 
-          {activeSection === 'orders' ? (
+          {activeSection === 'password' ? <ChangePasswordForm /> : activeSection === 'orders' ? (
             <section aria-label="Order history">
               {ordersMessage && <div className={styles.successMessage} role="status">{ordersMessage}</div>}
               {ordersError && <div className={styles.errorMessage} role="alert">{ordersError}</div>}

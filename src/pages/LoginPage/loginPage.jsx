@@ -106,6 +106,8 @@ const LoginPage = () => {
               />
             </div>
 
+            <Link to="/forgot-password" className={`${styles.redirectLink} ${styles.forgotLink}`}>Forgot password?</Link>
+
             {/* 13. Show any login errors */}
             {error && <p style={{ color: 'red', textAlign: 'center', margin: '0.5rem 0' }}>{error}</p>}
 

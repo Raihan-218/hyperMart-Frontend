@@ -129,6 +129,28 @@
   transform: translateY(-2px);
 }
 
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* --- Messages --- */
+.errorMessage,
+.successMessage {
+  margin: 0;
+  color: #b42318;
+}
+
+.successMessage { color: #15803d; }
+:global(.dark) .errorMessage { color: #fca5a5; }
+:global(.dark) .successMessage { color: #86efac; }
+
+.forgotLink {
+  align-self: flex-end;
+  margin-top: -0.5rem;
+  font-size: 0.9rem;
+}
+
 /* --- Separator & Social Logins --- */
 .separator {
   display: flex;

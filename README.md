@@ -336,7 +336,7 @@ npm run build
 npm run preview
 
 # Lint code
-npm lint
+npm run lint
 ```
 
 ### Environment Variables
@@ -478,8 +478,8 @@ src/
 # Run ESLint to check code quality
 npm run lint
 
-# (Future) Run unit tests
-npm run test
+# Run the page tests (the backend does not need to be running)
+npm test
 
 # (Future) Run E2E tests
 npm run test:e2e

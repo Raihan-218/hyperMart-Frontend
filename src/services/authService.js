@@ -18,5 +18,14 @@ export const updateUserProfile = (data) =>
 export const verifyUserEmail = (token) =>
   api.get(`/users/verify-email?token=${encodeURIComponent(token)}`);
 
+export const requestPasswordReset = (email) =>
+  api.post('/users/forgot-password', { email });
+
+export const resetPassword = (token, password) =>
+  api.post('/users/reset-password', { token, password });
+
+export const changePassword = (currentPassword, newPassword) =>
+  api.post('/users/change-password', { currentPassword, newPassword });
+
 export const resendVerificationEmail = (email) =>
   api.post('/users/resend-verification', { email });

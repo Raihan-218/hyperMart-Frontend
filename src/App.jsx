@@ -16,6 +16,8 @@ import MensPage from './pages/MensPage/mensPage.jsx';
 import WomensPage from './pages/WomensPage/WomensPage.jsx';
 import KidsPage from './pages/KidsPage/KidsPage.jsx';
 import LoginPage from './pages/LoginPage/loginPage.jsx';
+import ForgotPasswordPage from './pages/PasswordReset/ForgotPasswordPage.jsx';
+import ResetPasswordPage from './pages/PasswordReset/ResetPasswordPage.jsx';
 import SignUpPage from './pages/SignUp/SignUpPage.jsx';
 import CartPage from './pages/CartPage/CartPage.jsx';
 import ProductDetailPage from './pages/productDetails/productDetails.jsx';
@@ -67,6 +69,8 @@ function App() {
                 <Route path="/kids" element={<KidsPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignUpPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/verify-email" element={<VerifyEmailPage />} />
                 <Route path="/about" element={<SupportPage pageKey="about" />} />
                 <Route path="/help" element={<SupportPage pageKey="help" />} />

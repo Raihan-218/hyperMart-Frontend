@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styles from '../LoginPage/AuthForm.module.css';
+import { MIN_PASSWORD_LENGTH } from '../../utils/password';
 import { registerUser } from '../../services/authService';
 
 const img = '/assets/signup.webp';
@@ -21,6 +22,10 @@ const SignupPage = () => {
 
     if (!fullName || !email || !password) {
       setError('All fields are required.');
+      return;
+    }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
 
@@ -81,7 +86,8 @@ const SignupPage = () => {
               <input 
                 type="password" 
                 id="password" 
-                placeholder="Create a strong password" 
+                placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
