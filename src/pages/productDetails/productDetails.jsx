@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight, Heart, ImageOff, Minus, Plus, RotateCcw, ShieldCheck, Star, Truck } from 'lucide-react';
 import styles from './productDetails.module.css';
 import ProductCard from '../../components/ProductCard/productCards.jsx';
+import SizeGuide from '../../components/SizeGuide/SizeGuide.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCart } from '../../context/useCart.js';
 import { getProductById, getProductsByCategory } from '../../services/productService.js';
@@ -528,7 +529,7 @@ const ProductDetailPage = () => {
 
           {availableSizeOptions.length > 0 && (
             <div className={styles.optionGroup}>
-              <div className={styles.optionHeading}><span>Select Size</span><button type="button" className={styles.textButton} onClick={() => setFormError('Check the size information provided with this product or contact support for fit guidance.')}>Size Guide</button></div>
+              <div className={styles.optionHeading}><span>Select Size</span><SizeGuide category={product.category} buttonClassName={styles.textButton} /></div>
               <div className={styles.sizeSelector} role="group" aria-label="Choose a size">
                 {availableSizeOptions.map((size) => (
                   <button
@@ -573,7 +574,7 @@ const ProductDetailPage = () => {
           {wishlistError && <p className={styles.errorMessage} role="alert">{wishlistError}</p>}
 
           <div className={styles.deliveryInfo}>
-            <div><Truck aria-hidden="true" /><span>Delivery options shown at checkout</span></div>
+            <div><Truck aria-hidden="true" /><span>Free delivery on every order</span></div>
             <div><RotateCcw aria-hidden="true" /><span>Return terms follow store policy</span></div>
             <div><ShieldCheck aria-hidden="true" /><span>Secure checkout</span></div>
             <div><Check aria-hidden="true" /><span>Quality checked</span></div>

@@ -120,7 +120,7 @@ A modern, responsive e-commerce frontend application built with **React**, **Vit
   - Lucide React icons for visual clarity
 
 - ✅ **Footer** (`Footer.jsx`)
-  - Three-column layout (Brand, Shop, Help)
+  - Four-column layout (Brand, Shop, Help, Policies)
   - Navigation links to all major pages
   - Copyright and current year display
   - Dark mode support

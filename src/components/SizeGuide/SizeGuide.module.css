@@ -1,0 +1,109 @@
+.dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: #202522;
+  background: #ffffff;
+  font-weight: 400;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.content {
+  padding: 1.25rem;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.heading h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.closeButton {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  background: #f0f1ed;
+}
+
+.closeButton:focus-visible {
+  outline: 2px solid #245c4b;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid #dfe3df;
+}
+
+.table th {
+  font-weight: 600;
+}
+
+.table td span {
+  display: block;
+  color: #68706b;
+  font-size: 0.8rem;
+}
+
+.notes {
+  margin-top: 1rem;
+  padding-left: 1.1rem;
+  color: #68706b;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  list-style: disc;
+}
+
+:global(.dark) .dialog {
+  border-color: #303030;
+  color: #f5f5f5;
+  background: #0d0d0d;
+}
+
+:global(.dark) .closeButton:hover {
+  background: #262626;
+}
+
+:global(.dark) .closeButton:focus-visible {
+  outline-color: #72bd96;
+}
+
+:global(.dark) .table th,
+:global(.dark) .table td {
+  border-color: #262626;
+}
+
+:global(.dark) .table td span,
+:global(.dark) .notes {
+  color: #a1a1aa;
+}

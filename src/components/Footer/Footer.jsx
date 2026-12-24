@@ -6,10 +6,10 @@ const Footer = () => {
     <footer className="bg-gray-100 dark:bg-[#0A0A0A] text-gray-700 dark:text-gray-300 border-t border-gray-200 dark:border-[#262626]">
       <div className="container mx-auto px-6 py-12">
         {/* Links */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
           
           {/* Brand Info */}
-          <div className="col-span-1 md:col-span-1">
+          <div>
             <h3 className="text-2xl font-bold text-blue-600 dark:text-blue-400 mb-2">hyperMart</h3>
             <p className="text-sm">Your one-stop destination for the latest trends in fashion for the whole family.</p>
           </div>
@@ -32,7 +32,18 @@ const Footer = () => {
               <li><Link to="/contact" className="hover:text-blue-600">Contact Us</Link></li>
               <li><Link to="/faq" className="hover:text-blue-600">FAQs</Link></li>
               <li><Link to="/track-order" className="hover:text-blue-600">Track Order</Link></li>
-              <li><Link to="/returns" className="hover:text-blue-600">Shipping & Returns</Link></li>
+            </ul>
+          </div>
+
+          {/* Policy Links */}
+          <div>
+            <h4 className="font-semibold mb-4">Policies</h4>
+            <ul className="space-y-2">
+              <li><Link to="/shipping" className="hover:text-blue-600">Shipping</Link></li>
+              <li><Link to="/returns" className="hover:text-blue-600">Returns</Link></li>
+              <li><Link to="/refunds" className="hover:text-blue-600">Refunds</Link></li>
+              <li><Link to="/privacy" className="hover:text-blue-600">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-blue-600">Terms & Conditions</Link></li>
             </ul>
           </div>
         </div>

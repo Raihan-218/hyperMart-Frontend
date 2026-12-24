@@ -183,6 +183,47 @@ test('the login page and footer have no buttons or links that do nothing', async
   expect(targets.filter((target) => !/^\/[a-z]/.test(target))).toEqual([]);
 });
 
+test('the footer leads to every policy page', async () => {
+  const user = userEvent.setup();
+  open('/about');
+  await screen.findByText('About HyperMart');
+  const footer = within(screen.getByRole('contentinfo'));
+  for (const [link, title] of [
+    ['Shipping', 'Shipping Information'], ['Returns', 'Returns'], ['Refunds', 'Refund Policy'],
+    ['Privacy Policy', 'Privacy Policy'], ['Terms & Conditions', 'Terms & Conditions'],
+  ]) {
+    await user.click(footer.getByRole('link', { name: link }));
+    await screen.findByRole('heading', { level: 1, name: title });
+  }
+});
+
+test('the size guide shows the chart for the product and closes again', async () => {
+  const user = userEvent.setup();
+  for (const [category, title, row] of [
+    ['men', "Men's sizes", 'M 38–40 in 97–102 cm 32–34 in 81–86 cm'],
+    ['women', "Women's sizes", 'M 36 in 91 cm 30 in 76 cm 40 in 102 cm'],
+    ['kids', "Kids' sizes", '2–3 years 38 in 97 cm 21.5 in 55 cm'],
+  ]) {
+    mockApi({ 'get /products/p1': () => [200, { product: createProduct({ category }) }], 'get /reviews/p1': () => [200, { reviews: [] }] });
+    const { unmount } = open('/product/p1');
+    const button = await screen.findByRole('button', { name: 'Size Guide' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(button);
+    const guide = screen.getByRole('dialog', { name: title });
+    within(guide).getByRole('row', { name: row });
+    await user.click(within(guide).getByRole('table'));
+    expect(screen.queryByRole('dialog')).toBe(guide);
+    await user.click(within(guide).getByRole('button', { name: 'Close size guide' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(button);
+    await user.click(guide); // The dark area around it.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    unmount();
+  }
+});
+
 describe('admin area', () => {
   test('is closed to customers', async () => {
     signIn();

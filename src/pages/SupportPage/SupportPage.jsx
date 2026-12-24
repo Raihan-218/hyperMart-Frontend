@@ -54,11 +54,11 @@ const SUPPORT_ITEMS = {
     ],
   },
   returns: {
-    title: 'Shipping & Returns',
+    title: 'Returns',
     eyebrow: 'Policies',
-    description: 'We aim to make online shopping easy with transparent shipping and return coverage.',
+    description: 'How to cancel an order or ask about a return.',
     bullets: [
-      'Free shipping applies on eligible orders above the configured threshold.',
+      'You can cancel an order in your order history until it is shipped.',
       'Returns are reviewed according to the order status and product condition.',
       'Reach out to support if your return eligibility or delivery status needs review.'
     ],
@@ -88,7 +88,7 @@ const SUPPORT_ITEMS = {
     eyebrow: 'Delivery',
     description: 'Delivery times and shipping details are provided to help customers plan their purchases.',
     bullets: [
-      'All shipping options and timing should be confirmed at checkout.',
+      'Delivery is free on every order.',
       'Order status updates appear in the profile and order workflow.',
       'Customers can contact support for delivery exceptions or missing shipments.'
     ],
@@ -98,6 +98,7 @@ const SUPPORT_ITEMS = {
     eyebrow: 'Returns',
     description: 'Refund requests are handled according to the order status and the condition of the received goods.',
     bullets: [
+      'If you cancel a paid order before it is shipped, you get a full refund.',
       'Refund eligibility depends on product condition and return policy status.',
       'Orders in transit or already fulfilled may require manual review.',
       'Reach out to the support team for order-specific refund guidance.'
