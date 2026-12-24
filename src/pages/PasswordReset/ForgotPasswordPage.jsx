@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthLayout from '../../components/AuthLayout.jsx';
 import { requestPasswordReset } from '../../services/authService';
+import { useLoginState } from '../../utils/useLoginState.js';
 import styles from '../LoginPage/AuthForm.module.css';
 
 const ForgotPasswordPage = () => {
+  const loginState = useLoginState();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -36,7 +38,7 @@ const ForgotPasswordPage = () => {
         {message && <p className={styles.successMessage} role="status">{message} Check your spam folder too. The link works for 1 hour.</p>}
         <button type="submit" className={styles.submitButton} disabled={isSending}>{isSending ? 'Sending...' : 'Send reset link'}</button>
       </form>
-      <p className={styles.redirectText}><Link to="/login" className={styles.redirectLink}>Back to login</Link></p>
+      <p className={styles.redirectText}><Link to="/login" state={loginState} className={styles.redirectLink}>Back to login</Link></p>
     </AuthLayout>
   );
 };

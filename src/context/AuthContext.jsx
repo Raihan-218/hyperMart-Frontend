@@ -6,6 +6,7 @@ import {
   logoutUser,
   getCurrentUser,
 } from '../services/authService';
+import { setSessionEndHandler } from '../services/api';
 
 const AuthContext = createContext();
 const SESSION_USER_KEY = 'hypermart.session.user';
@@ -58,26 +59,17 @@ export const AuthProvider = ({ children }) => {
       cacheSessionUser(res.data.user);
       return res.data.user;
     } catch {
-      setUser(null);
-      clearSessionUser();
-      return null;
+      return null; // If the session has ended, the handler below has already signed the user out.
     }
   };
 
   useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const res = await getCurrentUser();
-        setUser(res.data.user);
-        cacheSessionUser(res.data.user);
-      } catch {
-        setUser(null);
-        clearSessionUser();
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadUser();
+    // Only the server can end a session. A lost connection must not sign anyone out.
+    setSessionEndHandler(() => {
+      setUser(null);
+      clearSessionUser();
+    });
+    refreshUser().finally(() => setLoading(false));
   }, []);
 
   const login = async (credentials) => {

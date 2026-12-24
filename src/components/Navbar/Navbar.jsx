@@ -5,12 +5,14 @@ import styles from './Navbar.module.css';
 import SearchBox from '../SearchBox/SearchBox.jsx';
 import { useCart } from '../../context/useCart';
 import { useAuth } from '../../context/AuthContext';
+import { useLoginState } from '../../utils/useLoginState.js';
 
 
 const Navbar = ({ theme, handleThemeSwitch }) => {
   const { cartItems } = useCart();
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
+  const loginState = useLoginState();
   const [isHidden, setIsHidden] = useState(false);
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -123,7 +125,7 @@ const Navbar = ({ theme, handleThemeSwitch }) => {
               </button>
             </>
           ) : (
-            <Link to="/login" className={styles.iconButton} aria-label="Login to your account">
+            <Link to="/login" state={loginState} className={styles.iconButton} aria-label="Login to your account">
               <User size={20} />
             </Link>
           )}

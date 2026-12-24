@@ -9,6 +9,7 @@ import { getProductById, getProductsByCategory } from '../../services/productSer
 import { addReview, deleteReview, getReviews } from '../../services/reviewService.js';
 import { getWishlist, toggleWishlist } from '../../services/wishlistService.js';
 import { resizedImage } from '../../utils/images.js';
+import { useLoginState } from '../../utils/useLoginState.js';
 import { usePageMeta } from '../../utils/usePageMeta.js';
 
 const normalizeColors = (colors = []) => {
@@ -106,6 +107,7 @@ const ProductDetailPage = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const { addToCart } = useCart();
+  const loginState = useLoginState();
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [relatedProductsError, setRelatedProductsError] = useState('');
@@ -141,7 +143,6 @@ const ProductDetailPage = () => {
       setRelatedProductsError('');
       setReviews([]);
       setReviewsError('');
-      setWishlistError('');
 
       try {
         const productResponse = await getProductById(id);
@@ -176,20 +177,6 @@ const ProductDetailPage = () => {
             if (active) setReviewsError(getApiMessage(reviewsFetchError) || 'Reviews could not be loaded.');
           });
 
-        if (isAuthenticated) {
-          getWishlist()
-            .then((wishlistResponse) => {
-              if (active) {
-                setWishlistedIds((wishlistResponse.data?.wishlist || []).map((item) => String(item?._id || item)));
-              }
-            })
-            .catch((wishlistFetchError) => {
-              if (active) setWishlistError(getApiMessage(wishlistFetchError) || 'Wishlist status could not be loaded.');
-            });
-        } else {
-          setWishlistedIds([]);
-        }
-
         if (data.category) {
           getProductsByCategory(data.category, { limit: 12, options: false })
             .then((relatedResponse) => {
@@ -217,7 +204,24 @@ const ProductDetailPage = () => {
 
     loadProduct();
     return () => { active = false; };
-  }, [id, retryCount, isAuthenticated]);
+  }, [id, retryCount]);
+
+  // Separate from the product, so that logging in or out does not reset the chosen color and size.
+  useEffect(() => {
+    let active = true;
+    setWishlistError('');
+    setWishlistedIds([]);
+    if (isAuthenticated) {
+      getWishlist()
+        .then((response) => {
+          if (active) setWishlistedIds((response.data?.wishlist || []).map((item) => String(item?._id || item)));
+        })
+        .catch((loadError) => {
+          if (active) setWishlistError(getApiMessage(loadError) || 'Wishlist status could not be loaded.');
+        });
+    }
+    return () => { active = false; };
+  }, [id, isAuthenticated]);
 
   useEffect(() => {
     setCartMessage('');
@@ -229,9 +233,11 @@ const ProductDetailPage = () => {
     return wishlistedIds.includes(String(product._id || product.id));
   }, [product, wishlistedIds]);
 
+  const askToLogIn = (message) => setFormError(<>{message} <Link to="/login" state={loginState} className={styles.textButton}>Log in</Link></>);
+
   const handleWishlistToggle = async () => {
     if (!isAuthenticated) {
-      setFormError('Please sign in to save products to your wishlist.');
+      askToLogIn('Please log in to save products to your wishlist.');
       return;
     }
 
@@ -251,10 +257,6 @@ const ProductDetailPage = () => {
 
   const handleReviewSubmit = async (event) => {
     event.preventDefault();
-    if (!isAuthenticated) {
-      setFormError('Please sign in to leave a review.');
-      return;
-    }
     if (!reviewForm.rating) {
       setFormError('Please select a rating before submitting your review.');
       return;
@@ -398,7 +400,7 @@ const ProductDetailPage = () => {
       return;
     }
     if (!isAuthenticated) {
-      setFormError('Please sign in before adding items to your cart.');
+      askToLogIn('Please log in before adding items to your cart.');
       return;
     }
 
@@ -407,7 +409,9 @@ const ProductDetailPage = () => {
       await addToCart(product, selectedColor?.name || null, selectedSize || null, quantity);
       setCartMessage(`${product.name} added to your cart.`);
     } catch (cartError) {
-      setFormError(getApiMessage(cartError) || 'Unable to add this item to your cart. Please try again.');
+      const message = getApiMessage(cartError) || 'Unable to add this item to your cart. Please try again.';
+      if (cartError?.response?.status === 401) askToLogIn(message);
+      else setFormError(message);
     } finally {
       setAddingToCart(false);
     }
@@ -590,7 +594,7 @@ const ProductDetailPage = () => {
           {rating > 0 && <div className={styles.reviewTotals}><strong>{rating.toFixed(1)}</strong><StarRating rating={rating} /><span>{reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}</span></div>}
         </div>
 
-        <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
+        {isAuthenticated ? <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
           <div className={styles.reviewFormHeader}>
             <label htmlFor="review-rating">Your rating</label>
             <StarRating rating={reviewForm.rating} onRating={(value) => setReviewForm((current) => ({ ...current, rating: value }))} label="Review rating" />
@@ -599,7 +603,7 @@ const ProductDetailPage = () => {
           <button type="submit" className={styles.primaryButton} disabled={submittingReview || !reviewForm.rating}>
             {submittingReview ? 'Submitting...' : 'Submit Review'}
           </button>
-        </form>
+        </form> : <p className={styles.reviewForm}><Link to="/login" state={loginState} className={styles.textButton}>Log in to write a review</Link></p>}
 
         {reviewsError && <p className={styles.errorMessage} role="alert">{reviewsError}</p>}
         {reviews.length ? (

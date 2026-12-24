@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import styles from '../LoginPage/AuthForm.module.css';
 import { MIN_PASSWORD_LENGTH } from '../../utils/password';
 import { registerUser } from '../../services/authService';
+import { useLoginState } from '../../utils/useLoginState.js';
 
 const img = '/assets/signup.webp';
 
@@ -15,6 +16,7 @@ const SignupPage = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const loginState = useLoginState();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,6 +36,7 @@ const SignupPage = () => {
       const response = await registerUser({ fullName, email, password });
       navigate('/login', {
         state: {
+          ...loginState,
           successMessage: response.data.message || 'Registration successful. Please verify your email.'
         }
       });
@@ -101,7 +104,7 @@ const SignupPage = () => {
           </form>
 
           <p className={styles.redirectText}>
-            Already have an account? <Link to="/login" className={styles.redirectLink}>Log in</Link>
+            Already have an account? <Link to="/login" state={loginState} className={styles.redirectLink}>Log in</Link>
           </p>
         </div>
       </div>

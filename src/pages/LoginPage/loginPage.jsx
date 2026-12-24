@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import styles from './AuthForm.module.css';
 import { useAuth } from '../../context/AuthContext';
 import { resendVerificationEmail } from '../../services/authService';
+import { useLoginState } from '../../utils/useLoginState.js';
 
 const img = '/assets/hero.jpg';
 
@@ -17,6 +18,7 @@ const LoginPage = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const loginState = useLoginState();
   const { login } = useAuth();
 
   useEffect(() => {
@@ -33,11 +35,8 @@ const LoginPage = () => {
 
     try {
       const res = await login({ email, password });
-      if (res?.user?.role === 'admin') {
-        navigate('/admin/dashboard');
-      } else {
-        navigate('/');
-      }
+      const startPage = res?.user?.role === 'admin' ? '/admin/dashboard' : '/';
+      navigate(loginState.from || startPage, { replace: true });
     } catch (err) {
       const message = typeof err === 'string' ? err : err.message || 'Login failed';
       setError(message);
@@ -106,7 +105,7 @@ const LoginPage = () => {
               />
             </div>
 
-            <Link to="/forgot-password" className={`${styles.redirectLink} ${styles.forgotLink}`}>Forgot password?</Link>
+            <Link to="/forgot-password" state={loginState} className={`${styles.redirectLink} ${styles.forgotLink}`}>Forgot password?</Link>
 
             {/* 13. Show any login errors */}
             {error && <p style={{ color: 'red', textAlign: 'center', margin: '0.5rem 0' }}>{error}</p>}
@@ -126,7 +125,7 @@ const LoginPage = () => {
           )}
 
           <p className={styles.redirectText}>
-            Don't have an account? <Link to="/signup" className={styles.redirectLink}>Sign up</Link>
+            Don't have an account? <Link to="/signup" state={loginState} className={styles.redirectLink}>Sign up</Link>
           </p>
         </div>
       </div>
