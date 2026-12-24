@@ -18,6 +18,8 @@ const CartPage = () => {
   const { cartItems, cartTotals, removeFromCart, updateQuantity, checkoutCart, loading } = useCart();
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
+  const [cartError, setCartError] = useState('');
+  const [pendingItemId, setPendingItemId] = useState('');
   const [shippingAddress, setShippingAddress] = useState(defaultAddress(user));
 
   useEffect(() => {
@@ -29,6 +31,24 @@ const CartPage = () => {
   const updateAddressField = (field, value) => {
     setShippingAddress((current) => ({ ...current, [field]: value }));
   };
+
+  const changeCartItem = async (item, change) => {
+    if (pendingItemId) return;
+    setPendingItemId(item.cartItemId);
+    setCartError('');
+    try {
+      await change();
+    } catch (error) {
+      setCartError(`${item.name || 'Item'}: ${error?.message || 'Unable to update your cart right now.'}`);
+    } finally {
+      setPendingItemId('');
+    }
+  };
+
+  const changeQuantity = (item, difference) => changeCartItem(
+    item,
+    () => updateQuantity(item.cartItemId, Number(item.quantity || 0) + difference)
+  );
 
   const handleCheckout = async () => {
     if (cartItems.length === 0) {
@@ -66,6 +86,7 @@ const CartPage = () => {
       ) : (
         <div className={styles.cartGrid}>
           <div className={styles.cartItems}>
+            {cartError && <p className={styles.errorMessage} role="alert">{cartError}</p>}
             {cartItems.map((item) => (
               <div key={item.cartItemId} className={styles.cartItem}>
                 <img src={item.image} alt={item.name} className={styles.itemImage} />
@@ -74,12 +95,12 @@ const CartPage = () => {
                   <p className={styles.itemPrice}>₹{Number(item.price || 0).toFixed(2)}</p>
                   <p className={styles.itemOptions}>{item.color || 'Default'} / {item.size || 'One Size'}</p>
                   <div className={styles.quantityControls}>
-                    <button type="button" onClick={() => updateQuantity(item.cartItemId, Number(item.quantity || 0) - 1)} aria-label="Decrease quantity">-</button>
+                    <button type="button" onClick={() => changeQuantity(item, -1)} disabled={Boolean(pendingItemId)} aria-label="Decrease quantity">-</button>
                     <span>{item.quantity}</span>
-                    <button type="button" onClick={() => updateQuantity(item.cartItemId, Number(item.quantity || 0) + 1)} aria-label="Increase quantity">+</button>
+                    <button type="button" onClick={() => changeQuantity(item, 1)} disabled={Boolean(pendingItemId)} aria-label="Increase quantity">+</button>
                   </div>
                 </div>
-                <button type="button" onClick={() => removeFromCart(item.cartItemId)} className={styles.removeButton}>
+                <button type="button" onClick={() => changeCartItem(item, () => removeFromCart(item.cartItemId))} disabled={Boolean(pendingItemId)} className={styles.removeButton}>
                   Remove
                 </button>
               </div>

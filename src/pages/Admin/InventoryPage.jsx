@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getProducts } from '../../services/productService.js';
-import { updateProduct } from '../../services/productService.js';
+import { updateStock } from '../../services/productService.js';
 import styles from './InventoryPage.module.css';
 
 export default function InventoryPage() {
@@ -33,14 +33,31 @@ export default function InventoryPage() {
   };
 
   const save = async (product) => {
-    setSaving(product._id); setError(''); setMessage('');
-    try {
-      const inventory = (drafts[product._id] || product.inventory || []).map((variant) => ({ ...variant, stock: Number(variant.stock) }));
-      const { data } = await updateProduct(product._id, { inventory });
-      setProducts((all) => all.map((item) => item._id === product._id ? data.updatedProduct : item));
+    setError(''); setMessage('');
+    const draft = drafts[product._id] || [];
+    if (draft.some((variant) => String(variant.stock).trim() === '')) { setError(`Enter a stock count for every ${product.name} variant.`); return; }
+    // Send only what was edited, with the value it was edited from, so new orders are never overwritten.
+    const changes = draft
+      .map((variant, index) => ({ color: variant.color, size: variant.size, from: product.inventory[index].stock, to: Number(variant.stock) }))
+      .filter((change) => change.from !== change.to);
+    const showLatest = (latest) => {
+      setProducts((all) => all.map((item) => item._id === product._id ? latest : item));
       setDrafts((all) => { const next = { ...all }; delete next[product._id]; return next; });
+    };
+    if (!changes.length) { showLatest(product); return; }
+
+    setSaving(product._id);
+    try {
+      const { data } = await updateStock(product._id, changes);
+      showLatest(data.updatedProduct);
       setMessage(`${product.name} inventory saved.`);
-    } catch (err) { setError(err?.response?.data?.message || (typeof err === 'string' ? err : err?.message) || 'Unable to save inventory.'); }
+    } catch (err) {
+      const latest = err?.response?.status === 409 && err.response.data?.product;
+      if (latest) {
+        showLatest(latest);
+        setError(`${product.name}: stock changed while you were editing, for example because of a new order. The latest stock is now shown; please enter your change again.`);
+      } else setError(err?.message || 'Unable to save inventory.');
+    }
     finally { setSaving(''); }
   };
 

@@ -95,6 +95,7 @@ export const CartProvider = ({ children }) => {
       await fetchCart();
     } catch (error) {
       console.error('Failed to remove item', error);
+      throw error;
     }
   };
 

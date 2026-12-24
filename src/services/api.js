@@ -5,13 +5,12 @@ const api = axios.create({
   withCredentials: true, // IMPORTANT for cookies/JWT
 });
 
-// Global error handling (optional but professional)
+// Use the server's message as error.message, and keep error.response for callers that need it
 api.interceptors.response.use(
   res => res,
   err => {
-    const message =
-      err.response?.data?.message || err.message || 'Server Error';
-    return Promise.reject(message);
+    err.message = err.response?.data?.message || err.message || 'Server Error';
+    return Promise.reject(err);
   }
 );
 

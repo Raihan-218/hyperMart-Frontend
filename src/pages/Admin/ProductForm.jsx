@@ -9,44 +9,51 @@ const toFormValues = (product) => ({
   type: product?.type || '',
 });
 
+let lastOptionId = 0;
+const createOption = (name = '', extra = {}) => ({ id: `option-${++lastOptionId}`, name, ...extra });
+const stockKey = (color, size) => `${color.id}|${size.id}`;
+const isNamed = (option) => option.name.trim() !== '';
+const hasDuplicateNames = (options) => new Set(options.map((option) => option.name.trim())).size !== options.length;
+
+// Stock is stored against option ids, not names, so renaming a color or size never loses it.
+const toVariants = (product) => {
+  const colors = (product?.colors || []).map((color) => createOption(color.name || '', { hex: color.hex || '' }));
+  const sizes = (product?.sizes || []).map((size) => createOption(String(size)));
+  const findOrAdd = (options, name, extra) => {
+    let option = options.find((item) => item.name.trim() === name.trim());
+    if (!option) {
+      option = createOption(name, extra);
+      options.push(option);
+    }
+    return option;
+  };
+  const stock = {};
+  (product?.inventory || []).forEach((item) => {
+    const color = findOrAdd(colors, item.color, { hex: '' });
+    const size = findOrAdd(sizes, item.size);
+    stock[stockKey(color, size)] = item.stock;
+  });
+  return { colors, sizes, stock };
+};
+
+const inventorySignature = (inventory = []) => JSON.stringify(
+  inventory.map((item) => [item.color.trim(), item.size.trim(), Number(item.stock)]).sort()
+);
+
 const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
   const [formData, setFormData] = useState(() => toFormValues(product));
   const [images, setImages] = useState([]);
-  const [colors, setColors] = useState(() => (product?.colors || []).map((color) => ({
-    name: color.name || '',
-    hex: color.hex || '',
-  })));
-  const [sizes, setSizes] = useState(() => [...(product?.sizes || [])]);
-  const [inventory, setInventory] = useState(() => (product?.inventory || []).map((item) => ({ ...item })));
+  const [variants, setVariants] = useState(() => toVariants(product));
   const [existingImages, setExistingImages] = useState(() => (product?.images || []).map((image) => ({ ...image, keep: true })));
   const previewUrls = useRef(new Set());
-  const initialVariantSync = useRef(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const colorNamesKey = JSON.stringify(colors.map((color) => color.name.trim()).filter(Boolean));
-  const sizeNamesKey = JSON.stringify(sizes.map((size) => size.trim()).filter(Boolean));
-
-  useEffect(() => {
-    const preserveExistingInventory = initialVariantSync.current;
-    initialVariantSync.current = false;
-    setInventory((currentInventory) => {
-      const validColors = JSON.parse(colorNamesKey);
-      const validSizes = JSON.parse(sizeNamesKey);
-      const nextInventory = preserveExistingInventory
-        ? [...currentInventory]
-        : currentInventory.filter((item) => validColors.includes(item.color) && validSizes.includes(item.size));
-      validColors.forEach((color) => {
-        validSizes.forEach((size) => {
-          const existing = currentInventory.find(
-            (item) => item.color === color && item.size === size
-          );
-          if (!existing) nextInventory.push({ color, size, stock: 0 });
-        });
-      });
-      return nextInventory;
-    });
-  }, [colorNamesKey, sizeNamesKey]);
+  const { colors, sizes, stock } = variants;
+  const inventory = colors.filter(isNamed).flatMap((color) => sizes.filter(isNamed).map((size) => {
+    const key = stockKey(color, size);
+    return { key, color: color.name.trim(), size: size.name.trim(), stock: stock[key] ?? 0 };
+  }));
 
   useEffect(() => () => {
     previewUrls.current.forEach((preview) => URL.revokeObjectURL(preview));
@@ -70,40 +77,24 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
     event.target.value = '';
   };
 
-  const updateStock = (colorName, sizeName, value) => {
-    setInventory((current) => current.map((item) => (
-      item.color === colorName && item.size === sizeName
-        ? { ...item, stock: value }
-        : item
-    )));
+  const updateStock = (key, value) => {
+    setVariants((current) => ({ ...current, stock: { ...current.stock, [key]: value } }));
   };
 
-  const updateColor = (index, field, value) => {
-    const currentColor = colors[index];
-    setColors((current) => current.map((color, colorIndex) => (
-      colorIndex === index ? { ...color, [field]: value } : color
-    )));
-    if (field === 'name' && currentColor?.name.trim()) {
-      setInventory((current) => current.map((item) => (
-        item.color === currentColor.name.trim()
-          ? { ...item, color: value.trim() }
-          : item
-      )));
-    }
+  // group is 'colors' or 'sizes'
+  const addOption = (group, extra) => {
+    setVariants((current) => ({ ...current, [group]: [...current[group], createOption('', extra)] }));
   };
 
-  const updateSize = (index, value) => {
-    const currentSize = sizes[index];
-    setSizes((current) => current.map((size, sizeIndex) => (
-      sizeIndex === index ? value : size
-    )));
-    if (currentSize?.trim()) {
-      setInventory((current) => current.map((item) => (
-        item.size === currentSize.trim()
-          ? { ...item, size: value.trim() }
-          : item
-      )));
-    }
+  const updateOption = (group, id, changes) => {
+    setVariants((current) => ({
+      ...current,
+      [group]: current[group].map((option) => option.id === id ? { ...option, ...changes } : option),
+    }));
+  };
+
+  const removeOption = (group, id) => {
+    setVariants((current) => ({ ...current, [group]: current[group].filter((option) => option.id !== id) }));
   };
 
   const submit = async (event) => {
@@ -114,11 +105,13 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
     setSuccess('');
 
     try {
-      const validColors = colors.filter((color) => color.name.trim()).map((color) => ({
+      const namedColors = colors.filter(isNamed);
+      const namedSizes = sizes.filter(isNamed);
+      const validColors = namedColors.map((color) => ({
         name: color.name.trim(),
         ...(color.hex.trim() ? { hex: color.hex.trim() } : {}),
       }));
-      const validSizes = [...new Set(sizes.map((size) => size.trim()).filter(Boolean))];
+      const validSizes = namedSizes.map((size) => size.name.trim());
       const validInventory = inventory.map((item) => ({
         color: item.color,
         size: item.size,
@@ -126,8 +119,14 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
       }));
       const retainedImages = existingImages.filter((image) => image.keep !== false);
 
-      if (!product && validColors.length === 0) {
+      if (validColors.length === 0) {
         throw new Error('Add at least one color before saving this product.');
+      }
+      if (validSizes.length === 0) {
+        throw new Error('Add at least one size so stock can be tracked. Use "One Size" if the product has no sizes.');
+      }
+      if (hasDuplicateNames(namedColors) || hasDuplicateNames(namedSizes)) {
+        throw new Error('Each color and each size can only be listed once.');
       }
       if (retainedImages.length + images.length > 5) {
         throw new Error('A product can have no more than 5 images.');
@@ -144,7 +143,13 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
       payload.append('type', formData.type);
       payload.append('colors', JSON.stringify(validColors));
       payload.append('sizes', JSON.stringify(validSizes));
-      payload.append('inventory', JSON.stringify(validInventory));
+      // When editing, stock is sent only if it changed, along with the stock the edit started from.
+      if (!product) {
+        payload.append('inventory', JSON.stringify(validInventory));
+      } else if (inventorySignature(validInventory) !== inventorySignature(product.inventory)) {
+        payload.append('inventory', JSON.stringify(validInventory));
+        payload.append('expectedInventory', JSON.stringify(product.inventory || []));
+      }
       if (product) payload.append('existingImages', JSON.stringify(retainedImages));
       images.forEach(({ file }) => payload.append('images', file));
 
@@ -156,6 +161,7 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
           previewUrls.current.delete(image.preview);
         });
         setImages([]);
+        setVariants(toVariants(response.updatedProduct));
       }
       setSuccess(response?.message || 'Product saved successfully.');
     } catch (submitError) {
@@ -256,40 +262,40 @@ const ProductForm = ({ product, title, submitLabel, onSubmit }) => {
             <legend>Colors</legend>
             <p>Colors belong to this product. Hex values are optional.</p>
             {colors.map((color, index) => (
-              <div className={styles.colorRow} key={`color-${index}`}>
-                <input type="text" value={color.name} onChange={(event) => updateColor(index, 'name', event.target.value)} className={styles.input} placeholder="Color name" aria-label={`Color ${index + 1} name`} />
-                <input type="text" value={color.hex} onChange={(event) => setColors((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, hex: event.target.value } : item))} className={styles.input} placeholder="#RRGGBB (optional)" pattern="^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" aria-label={`Color ${index + 1} hex value`} />
-                <button type="button" className={styles.removeColor} onClick={() => setColors((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+              <div className={styles.colorRow} key={color.id}>
+                <input type="text" value={color.name} onChange={(event) => updateOption('colors', color.id, { name: event.target.value })} className={styles.input} placeholder="Color name" aria-label={`Color ${index + 1} name`} />
+                <input type="text" value={color.hex} onChange={(event) => updateOption('colors', color.id, { hex: event.target.value })} className={styles.input} placeholder="#RRGGBB (optional)" pattern="^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" aria-label={`Color ${index + 1} hex value`} />
+                <button type="button" className={styles.removeColor} onClick={() => removeOption('colors', color.id)}>Remove</button>
               </div>
             ))}
-            <button type="button" className={styles.addColor} onClick={() => setColors((current) => [...current, { name: '', hex: '' }])}>+ Add color</button>
+            <button type="button" className={styles.addColor} onClick={() => addOption('colors', { hex: '' })}>+ Add color</button>
           </fieldset>
 
           <fieldset className={styles.colorEditor}>
             <legend>Sizes</legend>
-            <p>Define the sizes supported by this product.</p>
+            <p>Add at least one size. Use "One Size" if the product has no sizes.</p>
             {sizes.map((size, index) => (
-              <div className={styles.colorRow} key={`size-${index}`}>
-                <input type="text" value={size} onChange={(event) => updateSize(index, event.target.value)} className={styles.input} placeholder="S, M, L, 28, 30..." aria-label={`Size ${index + 1}`} />
-                <button type="button" className={styles.removeColor} onClick={() => setSizes((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+              <div className={styles.colorRow} key={size.id}>
+                <input type="text" value={size.name} onChange={(event) => updateOption('sizes', size.id, { name: event.target.value })} className={styles.input} placeholder="S, M, L, 28, 30..." aria-label={`Size ${index + 1}`} />
+                <button type="button" className={styles.removeColor} onClick={() => removeOption('sizes', size.id)}>Remove</button>
               </div>
             ))}
-            <button type="button" className={styles.addColor} onClick={() => setSizes((current) => [...current, ''])}>+ Add size</button>
+            <button type="button" className={styles.addColor} onClick={() => addOption('sizes')}>+ Add size</button>
           </fieldset>
 
           {inventory.length > 0 && (
             <fieldset className={styles.colorEditor}>
               <legend>Stock by variant</legend>
-              <p>Existing stock is retained for matching color and size combinations.</p>
+              <p>Renaming a color or size keeps its stock.</p>
               <div className={styles.inventoryTable}>
                 <strong className={styles.inventoryHeader}>Color</strong>
                 <strong className={styles.inventoryHeader}>Size</strong>
                 <strong className={styles.inventoryHeader}>Quantity</strong>
                 {inventory.map((item) => (
-                  <React.Fragment key={`${item.color}-${item.size}`}>
+                  <React.Fragment key={item.key}>
                     <span className={styles.inventoryCell}>{item.color}</span>
                     <span className={styles.inventoryCell}>{item.size}</span>
-                    <input type="number" min="0" step="1" value={item.stock} onChange={(event) => updateStock(item.color, item.size, event.target.value)} className={styles.inventoryInput} aria-label={`${item.color} ${item.size} stock`} />
+                    <input type="number" min="0" step="1" required value={item.stock} onChange={(event) => updateStock(item.key, event.target.value)} className={styles.inventoryInput} aria-label={`${item.color} ${item.size} stock`} />
                   </React.Fragment>
                 ))}
               </div>

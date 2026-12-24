@@ -16,6 +16,10 @@ export const addProduct = (formData) =>
     },
   });
 
+// changes: [{ color, size, from, to }]
+export const updateStock = (id, changes) =>
+  api.patch(`/products/${id}/stock`, { changes });
+
 export const updateProduct = (id, payload) => api.put(
   `/products/updateProduct/${id}`,
   payload,

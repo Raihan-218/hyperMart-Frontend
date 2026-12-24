@@ -248,7 +248,8 @@ const ProductDetailPage = () => {
 
     setDeletingReviewId(commentId);
     try {
-      await deleteReview(commentId);
+      const { data } = await deleteReview(commentId);
+      setProduct((current) => ({ ...current, averageRating: data.averageRating, numReviews: data.numReviews }));
       const updatedReviews = await getReviews(id);
       setReviews(updatedReviews.data?.reviews || []);
       setReviewsError('');
